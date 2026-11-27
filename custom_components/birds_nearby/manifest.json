@@ -1,0 +1,16 @@
+{
+  "domain": "birds_nearby",
+  "name": "Birds Nearby",
+  "categories": ["local_services"],
+  "codeowners": [
+    "@jesmak"
+  ],
+  "config_flow": true,
+  "dependencies": ["http", "lovelace"],
+  "documentation": "https://github.com/jesmak/birds_nearby",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/jesmak/birds_nearby/issues",
+  "requirements": [],
+  "version": "1.4.0"
+}

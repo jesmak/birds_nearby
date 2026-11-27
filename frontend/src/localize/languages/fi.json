@@ -1,0 +1,55 @@
+{
+    "common": {
+        "name": "Lintuhavainnot",
+        "description": "Alueen huomionarvoiset havainnot, viimeaikaiset lajit ja vuosilista Birds Nearby -integraatiosta",
+        "title": "Lintuhavainnot",
+        "invalid_configuration": "Valitse alue Birds Nearby -integraatiosta",
+        "invalid_height": "Korkeuden pitää olla positiivinen määrä pikseleitä",
+        "invalid_row_step": "Virheellinen pyöristys. Pyöristyksen (row_step) on oltava full tai half.",
+        "invalid_scroll_indicator": "Virheellinen scroll_indicator. Sen on oltava both, fade tai scrollbar.",
+        "no_area": "Aluetta ei löydy. Se on ehkä poistettu tai poistettu käytöstä Birds Nearby -integraatiossa.",
+        "not_found": "Anturia ei löydy. Se on ehkä poistettu käytöstä.",
+        "unavailable": "eBirdistä ei saada nyt tietoja"
+    },
+    "tabs": {
+        "notable": "Huomionarvoiset",
+        "recent": "Viimeaikaiset",
+        "year_list": "Vuosilista"
+    },
+    "empty": {
+        "notable": "Ei huomionarvoisia havaintoja 30 päivään",
+        "recent": "Ei havaintoja {days} päivään",
+        "year_list": "Tämän vuoden listalla ei ole vielä lajeja"
+    },
+    "row": {
+        "present": "läsnä",
+        "count_one": "{count} yks.",
+        "count_other": "{count} yks.",
+        "notable": "huomionarvoinen",
+        "unreviewed": "tarkastamaton",
+        "reports_one": "{count} havaintoerä 30 päivässä",
+        "reports_other": "{count} havaintoerää 30 päivässä",
+        "ebird": "Laji eBirdissä",
+        "no_picture": "Kuvaa ei löytynyt"
+    },
+    "year": {
+        "before_installation": "Ennen asennusta",
+        "first": "ensimmäinen",
+        "last_year": "Viime vuonna {date}",
+        "species_one": "{count} laji",
+        "species_other": "{count} lajia"
+    },
+    "editor": {
+        "device": "Alue",
+        "title": "Otsikko",
+        "row_step": "Pyöristys osioihin jaetussa näkymässä",
+        "row_step_helper": "Automaattisella rivikorkeudella kortin korkeus pyöristetään ylöspäin kokonaisiin riveihin, tai tilan säästämiseksi puolikkaisiin riveihin.",
+        "row_step_full": "Kokonaisiin riveihin",
+        "row_step_half": "Puolikkaisiin riveihin",
+        "scroll_indicator": "Vieritys",
+        "scroll_indicator_helper": "Näkyy, kun kortin korkeus on rajattu eikä koko sisältö mahdu siihen",
+        "scroll_indicator_both": "Häivytetty reuna ja vierityspalkki",
+        "scroll_indicator_fade": "Häivytetty reuna",
+        "scroll_indicator_scrollbar": "Vierityspalkki"
+    }
+}

@@ -1,0 +1,1077 @@
+{
+    "resources": [
+        "../../hass-cards/map-feed-card/dist/map-feed-card.js",
+        "custom_components/birds_nearby/www/birds-nearby-card.js"
+    ],
+    "clock": "2026-05-14T08:30:00+03:00",
+    "translations": {
+        "birds_nearby": "custom_components/birds_nearby/translations"
+    },
+    "states": {
+        "sensor.birds_nearby_notable": {
+            "state": "1",
+            "attributes": {
+                "friendly_name": "Birds Nearby Notable",
+                "unit_of_measurement": "species",
+                "state_class": "measurement",
+                "attribution": "Data provided by eBird.org (https://ebird.org)",
+                "sightings": [
+                    {
+                        "species_code": "citwag",
+                        "name": "Citrine Wagtail",
+                        "scientific_name": "Motacilla citreola",
+                        "count": 1,
+                        "observed": "2026-05-14T06:40",
+                        "location": "Reed Bay",
+                        "hotspot": true,
+                        "distance_km": 3.9,
+                        "bearing": 225,
+                        "direction": "southwest",
+                        "iucn_status": "LC",
+                        "url": "https://ebird.org/species/citwag",
+                        "picture": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/Citrine_Wagtail_%28Motacilla_citreola%29_%2814343964296%29.jpg/500px-Citrine_Wagtail_%28Motacilla_citreola%29_%2814343964296%29.jpg",
+                        "picture_credit": "Ron Knight from Seaford, East Sussex, United Kingdom, CC BY 2.0",
+                        "reports": 1,
+                        "valid": true,
+                        "reviewed": false
+                    }
+                ]
+            }
+        },
+        "sensor.birds_nearby_recent": {
+            "state": "24",
+            "attributes": {
+                "friendly_name": "Birds Nearby Recent",
+                "unit_of_measurement": "species",
+                "state_class": "measurement",
+                "attribution": "Data provided by eBird.org (https://ebird.org)",
+                "days": 7,
+                "species": [
+                    {
+                        "species_code": "sedwar1",
+                        "name": "Sedge Warbler",
+                        "scientific_name": "Acrocephalus schoenobaenus",
+                        "count": 3,
+                        "observed": "2026-05-14T07:10",
+                        "location": "Reed Bay",
+                        "hotspot": true,
+                        "distance_km": 3.9,
+                        "bearing": 225,
+                        "direction": "southwest",
+                        "iucn_status": "LC",
+                        "url": "https://ebird.org/species/sedwar1",
+                        "picture": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Sedge_warbler_%28Acrocephalus_schoenobaenus%29_3.jpg/500px-Sedge_warbler_%28Acrocephalus_schoenobaenus%29_3.jpg",
+                        "picture_credit": "Charles J. Sharp, CC BY-SA 4.0"
+                    },
+                    {
+                        "species_code": "comter",
+                        "name": "Common Tern",
+                        "scientific_name": "Sterna hirundo",
+                        "count": 14,
+                        "observed": "2026-05-14T07:05",
+                        "location": "Reed Bay",
+                        "hotspot": true,
+                        "distance_km": 3.9,
+                        "bearing": 225,
+                        "direction": "southwest",
+                        "iucn_status": "LC",
+                        "url": "https://ebird.org/species/comter",
+                        "picture": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/2014-05-18_Sterna_hirundo%2C_Killingworth_Lake%2C_Northumberland_04.jpg/500px-2014-05-18_Sterna_hirundo%2C_Killingworth_Lake%2C_Northumberland_04.jpg",
+                        "picture_credit": "MPF, CC BY-SA 4.0"
+                    },
+                    {
+                        "species_code": "horgre",
+                        "name": "Horned Grebe",
+                        "scientific_name": "Podiceps auritus",
+                        "count": 2,
+                        "observed": "2026-05-14T06:55",
+                        "location": "Reed Bay",
+                        "hotspot": true,
+                        "distance_km": 3.9,
+                        "bearing": 225,
+                        "direction": "southwest",
+                        "iucn_status": "VU",
+                        "url": "https://ebird.org/species/horgre",
+                        "picture": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/Podiceps_auritus_%2813909539717%29.jpg/500px-Podiceps_auritus_%2813909539717%29.jpg",
+                        "picture_credit": "Ekaterina Chernetsova (Papchinskaya) from Saint-Petersburg…, CC BY 2.0"
+                    },
+                    {
+                        "species_code": "grcgre1",
+                        "name": "Great Crested Grebe",
+                        "scientific_name": "Podiceps cristatus",
+                        "count": 6,
+                        "observed": "2026-05-14T06:50",
+                        "location": "Reed Bay",
+                        "hotspot": true,
+                        "distance_km": 3.9,
+                        "bearing": 225,
+                        "direction": "southwest",
+                        "iucn_status": "LC",
+                        "url": "https://ebird.org/species/grcgre1",
+                        "picture": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/27/Podiceps_cristatus_2_-_Lake_Dulverton.jpg/500px-Podiceps_cristatus_2_-_Lake_Dulverton.jpg",
+                        "picture_credit": "JJ Harrison (https://www.jjharrison.com.au/), CC BY-SA 3.0"
+                    },
+                    {
+                        "species_code": "bkhgul",
+                        "name": "Black-headed Gull",
+                        "scientific_name": "Chroicocephalus ridibundus",
+                        "count": 120,
+                        "observed": "2026-05-14T06:45",
+                        "location": "Reed Bay",
+                        "hotspot": true,
+                        "distance_km": 3.9,
+                        "bearing": 225,
+                        "direction": "southwest",
+                        "iucn_status": "LC",
+                        "url": "https://ebird.org/species/bkhgul",
+                        "picture": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/Chroicocephalus_ridibundus_%28summer%29.jpg/500px-Chroicocephalus_ridibundus_%28summer%29.jpg",
+                        "picture_credit": "Hans Hillewaert, CC BY-SA 3.0"
+                    },
+                    {
+                        "species_code": "citwag",
+                        "name": "Citrine Wagtail",
+                        "scientific_name": "Motacilla citreola",
+                        "count": 1,
+                        "observed": "2026-05-14T06:40",
+                        "location": "Reed Bay",
+                        "hotspot": true,
+                        "distance_km": 3.9,
+                        "bearing": 225,
+                        "direction": "southwest",
+                        "iucn_status": "LC",
+                        "url": "https://ebird.org/species/citwag",
+                        "picture": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/Citrine_Wagtail_%28Motacilla_citreola%29_%2814343964296%29.jpg/500px-Citrine_Wagtail_%28Motacilla_citreola%29_%2814343964296%29.jpg",
+                        "picture_credit": "Ron Knight from Seaford, East Sussex, United Kingdom, CC BY 2.0"
+                    },
+                    {
+                        "species_code": "sonthr1",
+                        "name": "Song Thrush",
+                        "scientific_name": "Turdus philomelos",
+                        "count": 2,
+                        "observed": "2026-05-14T05:35",
+                        "location": null,
+                        "hotspot": false,
+                        "distance_km": 5.2,
+                        "bearing": 315,
+                        "direction": "northwest",
+                        "iucn_status": "LC",
+                        "url": "https://ebird.org/species/sonthr1"
+                    },
+                    {
+                        "species_code": "eurrob1",
+                        "name": "European Robin",
+                        "scientific_name": "Erithacus rubecula",
+                        "count": 1,
+                        "observed": "2026-05-14T05:30",
+                        "location": null,
+                        "hotspot": false,
+                        "distance_km": 5.2,
+                        "bearing": 315,
+                        "direction": "northwest",
+                        "iucn_status": "LC",
+                        "url": "https://ebird.org/species/eurrob1"
+                    },
+                    {
+                        "species_code": "thrnig1",
+                        "name": "Thrush Nightingale",
+                        "scientific_name": "Luscinia luscinia",
+                        "count": 1,
+                        "observed": "2026-05-13T22:40",
+                        "location": "Lakeside Park",
+                        "hotspot": true,
+                        "distance_km": 1.8,
+                        "bearing": 315,
+                        "direction": "northwest",
+                        "iucn_status": "LC",
+                        "url": "https://ebird.org/species/thrnig1"
+                    },
+                    {
+                        "species_code": "wlwwar",
+                        "name": "Willow Warbler",
+                        "scientific_name": "Phylloscopus trochilus",
+                        "count": 5,
+                        "observed": "2026-05-13T18:25",
+                        "location": "Lakeside Park",
+                        "hotspot": true,
+                        "distance_km": 1.8,
+                        "bearing": 315,
+                        "direction": "northwest",
+                        "iucn_status": "LC",
+                        "url": "https://ebird.org/species/wlwwar"
+                    },
+                    {
+                        "species_code": "comcha",
+                        "name": "Common Chaffinch",
+                        "scientific_name": "Fringilla coelebs",
+                        "count": 8,
+                        "observed": "2026-05-13T18:20",
+                        "location": "Lakeside Park",
+                        "hotspot": true,
+                        "distance_km": 1.8,
+                        "bearing": 315,
+                        "direction": "northwest",
+                        "iucn_status": "LC",
+                        "url": "https://ebird.org/species/comcha"
+                    },
+                    {
+                        "species_code": "gretit1",
+                        "name": "Great Tit",
+                        "scientific_name": "Parus major",
+                        "count": 4,
+                        "observed": "2026-05-13T18:15",
+                        "location": "Lakeside Park",
+                        "hotspot": true,
+                        "distance_km": 1.8,
+                        "bearing": 315,
+                        "direction": "northwest",
+                        "iucn_status": "LC",
+                        "url": "https://ebird.org/species/gretit1"
+                    },
+                    {
+                        "species_code": "eurbla",
+                        "name": "Eurasian Blackbird",
+                        "scientific_name": "Turdus merula",
+                        "count": 3,
+                        "observed": "2026-05-13T18:10",
+                        "location": "Lakeside Park",
+                        "hotspot": true,
+                        "distance_km": 1.8,
+                        "bearing": 315,
+                        "direction": "northwest",
+                        "iucn_status": "LC",
+                        "url": "https://ebird.org/species/eurbla"
+                    },
+                    {
+                        "species_code": "lesbla1",
+                        "name": "Lesser Black-backed Gull",
+                        "scientific_name": "Larus fuscus",
+                        "count": 2,
+                        "observed": "2026-05-12T12:45",
+                        "location": "Harbour Point",
+                        "hotspot": true,
+                        "distance_km": 2.3,
+                        "bearing": 45,
+                        "direction": "northeast",
+                        "iucn_status": "LC",
+                        "url": "https://ebird.org/species/lesbla1"
+                    },
+                    {
+                        "species_code": "barswa",
+                        "name": "Barn Swallow",
+                        "scientific_name": "Hirundo rustica",
+                        "count": 12,
+                        "observed": "2026-05-12T12:30",
+                        "location": "Harbour Point",
+                        "hotspot": true,
+                        "distance_km": 2.3,
+                        "bearing": 45,
+                        "direction": "northeast",
+                        "iucn_status": "LC",
+                        "url": "https://ebird.org/species/barswa"
+                    },
+                    {
+                        "species_code": "comgol",
+                        "name": "Common Goldeneye",
+                        "scientific_name": "Bucephala clangula",
+                        "count": 9,
+                        "observed": "2026-05-12T12:10",
+                        "location": "Harbour Point",
+                        "hotspot": true,
+                        "distance_km": 2.3,
+                        "bearing": 45,
+                        "direction": "northeast",
+                        "iucn_status": "LC",
+                        "url": "https://ebird.org/species/comgol"
+                    },
+                    {
+                        "species_code": "comcuc",
+                        "name": "Common Cuckoo",
+                        "scientific_name": "Cuculus canorus",
+                        "count": 1,
+                        "observed": "2026-05-11T04:50",
+                        "location": null,
+                        "hotspot": false,
+                        "distance_km": 6.8,
+                        "bearing": 225,
+                        "direction": "southwest",
+                        "iucn_status": "LC",
+                        "url": "https://ebird.org/species/comcuc"
+                    },
+                    {
+                        "species_code": "comcra",
+                        "name": "Common Crane",
+                        "scientific_name": "Grus grus",
+                        "count": 3,
+                        "observed": "2026-05-10T07:45",
+                        "location": "Old Mill Pond",
+                        "hotspot": true,
+                        "distance_km": 4.5,
+                        "bearing": 90,
+                        "direction": "east",
+                        "iucn_status": "LC",
+                        "url": "https://ebird.org/species/comcra"
+                    },
+                    {
+                        "species_code": "norlap",
+                        "name": "Northern Lapwing",
+                        "scientific_name": "Vanellus vanellus",
+                        "count": 4,
+                        "observed": "2026-05-10T07:30",
+                        "location": "Old Mill Pond",
+                        "hotspot": true,
+                        "distance_km": 4.5,
+                        "bearing": 90,
+                        "direction": "east",
+                        "iucn_status": "LC",
+                        "url": "https://ebird.org/species/norlap"
+                    },
+                    {
+                        "species_code": "whoswa",
+                        "name": "Whooper Swan",
+                        "scientific_name": "Cygnus cygnus",
+                        "count": 2,
+                        "observed": "2026-05-10T07:20",
+                        "location": "Old Mill Pond",
+                        "hotspot": true,
+                        "distance_km": 4.5,
+                        "bearing": 90,
+                        "direction": "east",
+                        "iucn_status": "LC",
+                        "url": "https://ebird.org/species/whoswa"
+                    },
+                    {
+                        "species_code": "eurgre1",
+                        "name": "European Greenfinch",
+                        "scientific_name": "Chloris chloris",
+                        "count": 2,
+                        "observed": "2026-05-09T16:10",
+                        "location": null,
+                        "hotspot": false,
+                        "distance_km": 7.1,
+                        "bearing": 45,
+                        "direction": "northeast",
+                        "iucn_status": "LC",
+                        "url": "https://ebird.org/species/eurgre1"
+                    },
+                    {
+                        "species_code": "fieldf",
+                        "name": "Fieldfare",
+                        "scientific_name": "Turdus pilaris",
+                        "count": 6,
+                        "observed": "2026-05-09T16:00",
+                        "location": null,
+                        "hotspot": false,
+                        "distance_km": 7.1,
+                        "bearing": 45,
+                        "direction": "northeast",
+                        "iucn_status": "LC",
+                        "url": "https://ebird.org/species/fieldf"
+                    },
+                    {
+                        "species_code": "whiwag",
+                        "name": "White Wagtail",
+                        "scientific_name": "Motacilla alba",
+                        "count": 5,
+                        "observed": "2026-05-08T06:05",
+                        "location": "Meadow Shore",
+                        "hotspot": true,
+                        "distance_km": 5.7,
+                        "bearing": 135,
+                        "direction": "southeast",
+                        "iucn_status": "LC",
+                        "url": "https://ebird.org/species/whiwag"
+                    },
+                    {
+                        "species_code": "eurcur",
+                        "name": "Eurasian Curlew",
+                        "scientific_name": "Numenius arquata",
+                        "count": 2,
+                        "observed": "2026-05-08T05:50",
+                        "location": "Meadow Shore",
+                        "hotspot": true,
+                        "distance_km": 5.7,
+                        "bearing": 135,
+                        "direction": "southeast",
+                        "iucn_status": "LC",
+                        "url": "https://ebird.org/species/eurcur"
+                    }
+                ]
+            }
+        },
+        "sensor.birds_nearby_year_list": {
+            "state": "87",
+            "attributes": {
+                "friendly_name": "Birds Nearby Year list",
+                "unit_of_measurement": "species",
+                "state_class": "measurement",
+                "attribution": "Data provided by eBird.org (https://ebird.org)",
+                "year": 2026,
+                "since": "2026-01-01",
+                "species": [
+                    {
+                        "species_code": "citwag",
+                        "name": "Citrine Wagtail",
+                        "first_seen": "2026-05-14",
+                        "last_year": null
+                    },
+                    {
+                        "species_code": "thrnig1",
+                        "name": "Thrush Nightingale",
+                        "first_seen": "2026-05-13",
+                        "last_year": "2025-05-16"
+                    },
+                    {
+                        "species_code": "sedwar1",
+                        "name": "Sedge Warbler",
+                        "first_seen": "2026-05-11",
+                        "last_year": "2025-05-12"
+                    },
+                    {
+                        "species_code": "comcuc",
+                        "name": "Common Cuckoo",
+                        "first_seen": "2026-05-11",
+                        "last_year": "2025-05-14"
+                    },
+                    {
+                        "species_code": "comter",
+                        "name": "Common Tern",
+                        "first_seen": "2026-05-08",
+                        "last_year": "2025-05-03"
+                    },
+                    {
+                        "species_code": "barswa",
+                        "name": "Barn Swallow",
+                        "first_seen": "2026-05-04",
+                        "last_year": "2025-05-01"
+                    },
+                    {
+                        "species_code": "wlwwar",
+                        "name": "Willow Warbler",
+                        "first_seen": "2026-05-02",
+                        "last_year": "2025-04-28"
+                    },
+                    {
+                        "species_code": "horgre",
+                        "name": "Horned Grebe",
+                        "first_seen": "2026-04-29",
+                        "last_year": null
+                    },
+                    {
+                        "species_code": "lesbla1",
+                        "name": "Lesser Black-backed Gull",
+                        "first_seen": "2026-04-23",
+                        "last_year": null
+                    },
+                    {
+                        "species_code": "grcgre1",
+                        "name": "Great Crested Grebe",
+                        "first_seen": "2026-04-20",
+                        "last_year": null
+                    },
+                    {
+                        "species_code": "whiwag",
+                        "name": "White Wagtail",
+                        "first_seen": "2026-04-14",
+                        "last_year": null
+                    },
+                    {
+                        "species_code": "eurcur",
+                        "name": "Eurasian Curlew",
+                        "first_seen": "2026-04-11",
+                        "last_year": null
+                    },
+                    {
+                        "species_code": "sonthr1",
+                        "name": "Song Thrush",
+                        "first_seen": "2026-04-09",
+                        "last_year": null
+                    },
+                    {
+                        "species_code": "comcra",
+                        "name": "Common Crane",
+                        "first_seen": "2026-04-06",
+                        "last_year": null
+                    },
+                    {
+                        "species_code": "eurrob1",
+                        "name": "European Robin",
+                        "first_seen": "2026-04-03",
+                        "last_year": null
+                    },
+                    {
+                        "species_code": "bkhgul",
+                        "name": "Black-headed Gull",
+                        "first_seen": "2026-04-02",
+                        "last_year": null
+                    },
+                    {
+                        "species_code": "norlap",
+                        "name": "Northern Lapwing",
+                        "first_seen": "2026-03-31",
+                        "last_year": null
+                    },
+                    {
+                        "species_code": "comcha",
+                        "name": "Common Chaffinch",
+                        "first_seen": "2026-03-30",
+                        "last_year": null
+                    },
+                    {
+                        "species_code": "comgol",
+                        "name": "Common Goldeneye",
+                        "first_seen": "2026-03-28",
+                        "last_year": null
+                    },
+                    {
+                        "species_code": "whoswa",
+                        "name": "Whooper Swan",
+                        "first_seen": "2026-03-19",
+                        "last_year": null
+                    },
+                    {
+                        "species_code": "fieldf",
+                        "name": "Fieldfare",
+                        "first_seen": "2026-01-12",
+                        "last_year": null
+                    },
+                    {
+                        "species_code": "eurgre1",
+                        "name": "European Greenfinch",
+                        "first_seen": "2026-01-08",
+                        "last_year": null
+                    },
+                    {
+                        "species_code": "eurbla",
+                        "name": "Eurasian Blackbird",
+                        "first_seen": "2026-01-03",
+                        "last_year": null
+                    },
+                    {
+                        "species_code": "gretit1",
+                        "name": "Great Tit",
+                        "first_seen": "2026-01-01",
+                        "last_year": null
+                    }
+                ],
+                "last_year_since": "2025-01-01",
+                "expected": [
+                    {
+                        "species_code": "comswi",
+                        "name": "Common Swift",
+                        "last_year": "2025-05-09"
+                    },
+                    {
+                        "species_code": "garwar1",
+                        "name": "Garden Warbler",
+                        "last_year": "2025-05-11"
+                    },
+                    {
+                        "species_code": "spofly1",
+                        "name": "Spotted Flycatcher",
+                        "last_year": "2025-05-13"
+                    }
+                ]
+            }
+        },
+        "sensor.birds_nearby_sighting_places": {
+            "state": "8",
+            "attributes": {
+                "friendly_name": "Birds Nearby Sighting places",
+                "unit_of_measurement": "places",
+                "attribution": "Data provided by eBird.org (https://ebird.org)",
+                "map_feed_version": 1,
+                "area": {
+                    "center": [
+                        61.4978,
+                        23.761
+                    ],
+                    "radius_km": 15
+                },
+                "updated": "2026-05-14T08:30:00+03:00",
+                "geojson": {
+                    "type": "FeatureCollection",
+                    "features": [
+                        {
+                            "type": "Feature",
+                            "id": "location:L1000001",
+                            "geometry": {
+                                "type": "Point",
+                                "coordinates": [
+                                    23.7148,
+                                    61.4702
+                                ]
+                            },
+                            "properties": {
+                                "name": "Reed Bay",
+                                "kind": "bird",
+                                "updated": "2026-05-14T07:10:00+03:00",
+                                "badge": "6",
+                                "subtitle": "6 species · 14.5. · 3.9 km southwest",
+                                "color": "#d84315",
+                                "opacity": 1.0,
+                                "distance_km": 3.9,
+                                "details": [
+                                    {
+                                        "label": "Citrine Wagtail",
+                                        "value": "1 bird · 06:40 · not yet reviewed",
+                                        "tag": {
+                                            "text": "notable",
+                                            "tone": "item"
+                                        },
+                                        "image": {
+                                            "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/Citrine_Wagtail_%28Motacilla_citreola%29_%2814343964296%29.jpg/500px-Citrine_Wagtail_%28Motacilla_citreola%29_%2814343964296%29.jpg",
+                                            "caption": "Citrine Wagtail · Ron Knight from Seaford, East Sussex, United Kingdom, CC BY 2.0"
+                                        }
+                                    },
+                                    {
+                                        "label": "Sedge Warbler",
+                                        "value": "3 birds · 07:10",
+                                        "image": {
+                                            "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Sedge_warbler_%28Acrocephalus_schoenobaenus%29_3.jpg/500px-Sedge_warbler_%28Acrocephalus_schoenobaenus%29_3.jpg",
+                                            "caption": "Sedge Warbler · Charles J. Sharp, CC BY-SA 4.0"
+                                        }
+                                    },
+                                    {
+                                        "label": "Common Tern",
+                                        "value": "14 birds · 07:05",
+                                        "image": {
+                                            "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/2014-05-18_Sterna_hirundo%2C_Killingworth_Lake%2C_Northumberland_04.jpg/500px-2014-05-18_Sterna_hirundo%2C_Killingworth_Lake%2C_Northumberland_04.jpg",
+                                            "caption": "Common Tern · MPF, CC BY-SA 4.0"
+                                        }
+                                    },
+                                    {
+                                        "label": "Horned Grebe",
+                                        "value": "2 birds · 06:55",
+                                        "tag": {
+                                            "text": "VU",
+                                            "tone": "warning"
+                                        },
+                                        "image": {
+                                            "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/Podiceps_auritus_%2813909539717%29.jpg/500px-Podiceps_auritus_%2813909539717%29.jpg",
+                                            "caption": "Horned Grebe · Ekaterina Chernetsova (Papchinskaya) from Saint-Petersburg…, CC BY 2.0"
+                                        }
+                                    },
+                                    {
+                                        "label": "Great Crested Grebe",
+                                        "value": "6 birds · 06:50",
+                                        "image": {
+                                            "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/27/Podiceps_cristatus_2_-_Lake_Dulverton.jpg/500px-Podiceps_cristatus_2_-_Lake_Dulverton.jpg",
+                                            "caption": "Great Crested Grebe · JJ Harrison (https://www.jjharrison.com.au/), CC BY-SA 3.0"
+                                        }
+                                    },
+                                    {
+                                        "label": "Black-headed Gull",
+                                        "value": "120 birds · 06:45",
+                                        "image": {
+                                            "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/Chroicocephalus_ridibundus_%28summer%29.jpg/500px-Chroicocephalus_ridibundus_%28summer%29.jpg",
+                                            "caption": "Black-headed Gull · Hans Hillewaert, CC BY-SA 3.0"
+                                        }
+                                    }
+                                ],
+                                "link": {
+                                    "url": "https://ebird.org/hotspot/L1000001",
+                                    "label": "Hotspot on eBird"
+                                },
+                                "list": {
+                                    "text": "6 species · 14.5.",
+                                    "value": "3.9 km"
+                                }
+                            }
+                        },
+                        {
+                            "type": "Feature",
+                            "id": "location:L1000006",
+                            "geometry": {
+                                "type": "Point",
+                                "coordinates": [
+                                    23.6812,
+                                    61.5254
+                                ]
+                            },
+                            "properties": {
+                                "name": "5.2 km northwest",
+                                "kind": "bird",
+                                "updated": "2026-05-14T05:35:00+03:00",
+                                "badge": "2",
+                                "subtitle": "2 species · 14.5.",
+                                "color": "#2e7d32",
+                                "opacity": 1.0,
+                                "distance_km": 5.2,
+                                "details": [
+                                    {
+                                        "label": "Song Thrush",
+                                        "value": "2 birds · 05:35"
+                                    },
+                                    {
+                                        "label": "European Robin",
+                                        "value": "1 bird · 05:30"
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "type": "Feature",
+                            "id": "location:L1000002",
+                            "geometry": {
+                                "type": "Point",
+                                "coordinates": [
+                                    23.7321,
+                                    61.5068
+                                ]
+                            },
+                            "properties": {
+                                "name": "Lakeside Park",
+                                "kind": "bird",
+                                "updated": "2026-05-13T22:40:00+03:00",
+                                "badge": "5",
+                                "subtitle": "5 species · 13.5. · 1.8 km northwest",
+                                "color": "#2e7d32",
+                                "opacity": 0.9,
+                                "distance_km": 1.8,
+                                "details": [
+                                    {
+                                        "label": "Thrush Nightingale",
+                                        "value": "1 bird · 22:40"
+                                    },
+                                    {
+                                        "label": "Willow Warbler",
+                                        "value": "5 birds · 18:25"
+                                    },
+                                    {
+                                        "label": "Common Chaffinch",
+                                        "value": "8 birds · 18:20"
+                                    },
+                                    {
+                                        "label": "Great Tit",
+                                        "value": "4 birds · 18:15"
+                                    },
+                                    {
+                                        "label": "Eurasian Blackbird",
+                                        "value": "3 birds · 18:10"
+                                    }
+                                ],
+                                "link": {
+                                    "url": "https://ebird.org/hotspot/L1000002",
+                                    "label": "Hotspot on eBird"
+                                },
+                                "list": {
+                                    "text": "5 species · 13.5.",
+                                    "value": "1.8 km"
+                                }
+                            }
+                        },
+                        {
+                            "type": "Feature",
+                            "id": "location:L1000003",
+                            "geometry": {
+                                "type": "Point",
+                                "coordinates": [
+                                    23.7902,
+                                    61.5131
+                                ]
+                            },
+                            "properties": {
+                                "name": "Harbour Point",
+                                "kind": "bird",
+                                "updated": "2026-05-12T12:45:00+03:00",
+                                "badge": "3",
+                                "subtitle": "3 species · 12.5. · 2.3 km northeast",
+                                "color": "#2e7d32",
+                                "opacity": 0.8,
+                                "distance_km": 2.3,
+                                "details": [
+                                    {
+                                        "label": "Lesser Black-backed Gull",
+                                        "value": "2 birds · 12:45"
+                                    },
+                                    {
+                                        "label": "Barn Swallow",
+                                        "value": "12 birds · 12:30"
+                                    },
+                                    {
+                                        "label": "Common Goldeneye",
+                                        "value": "9 birds · 12:10"
+                                    }
+                                ],
+                                "link": {
+                                    "url": "https://ebird.org/hotspot/L1000003",
+                                    "label": "Hotspot on eBird"
+                                },
+                                "list": {
+                                    "text": "3 species · 12.5.",
+                                    "value": "2.3 km"
+                                }
+                            }
+                        },
+                        {
+                            "type": "Feature",
+                            "id": "location:L1000007",
+                            "geometry": {
+                                "type": "Point",
+                                "coordinates": [
+                                    23.6577,
+                                    61.4611
+                                ]
+                            },
+                            "properties": {
+                                "name": "6.8 km southwest",
+                                "kind": "bird",
+                                "updated": "2026-05-11T04:50:00+03:00",
+                                "badge": "1",
+                                "subtitle": "1 species · 11.5.",
+                                "color": "#2e7d32",
+                                "opacity": 0.7,
+                                "distance_km": 6.8,
+                                "details": [
+                                    {
+                                        "label": "Common Cuckoo",
+                                        "value": "1 bird · 04:50"
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "type": "Feature",
+                            "id": "location:L1000004",
+                            "geometry": {
+                                "type": "Point",
+                                "coordinates": [
+                                    23.8433,
+                                    61.4887
+                                ]
+                            },
+                            "properties": {
+                                "name": "Old Mill Pond",
+                                "kind": "bird",
+                                "updated": "2026-05-10T07:45:00+03:00",
+                                "badge": "3",
+                                "subtitle": "3 species · 10.5. · 4.5 km east",
+                                "color": "#2e7d32",
+                                "opacity": 0.6,
+                                "distance_km": 4.5,
+                                "details": [
+                                    {
+                                        "label": "Common Crane",
+                                        "value": "3 birds · 07:45"
+                                    },
+                                    {
+                                        "label": "Northern Lapwing",
+                                        "value": "4 birds · 07:30"
+                                    },
+                                    {
+                                        "label": "Whooper Swan",
+                                        "value": "2 birds · 07:20"
+                                    }
+                                ],
+                                "link": {
+                                    "url": "https://ebird.org/hotspot/L1000004",
+                                    "label": "Hotspot on eBird"
+                                },
+                                "list": {
+                                    "text": "3 species · 10.5.",
+                                    "value": "4.5 km"
+                                }
+                            }
+                        },
+                        {
+                            "type": "Feature",
+                            "id": "location:L1000008",
+                            "geometry": {
+                                "type": "Point",
+                                "coordinates": [
+                                    23.8611,
+                                    61.5402
+                                ]
+                            },
+                            "properties": {
+                                "name": "7.1 km northeast",
+                                "kind": "bird",
+                                "updated": "2026-05-09T16:10:00+03:00",
+                                "badge": "2",
+                                "subtitle": "2 species · 9.5.",
+                                "color": "#2e7d32",
+                                "opacity": 0.5,
+                                "distance_km": 7.1,
+                                "details": [
+                                    {
+                                        "label": "European Greenfinch",
+                                        "value": "2 birds · 16:10"
+                                    },
+                                    {
+                                        "label": "Fieldfare",
+                                        "value": "6 birds · 16:00"
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "type": "Feature",
+                            "id": "location:L1000005",
+                            "geometry": {
+                                "type": "Point",
+                                "coordinates": [
+                                    23.8104,
+                                    61.4522
+                                ]
+                            },
+                            "properties": {
+                                "name": "Meadow Shore",
+                                "kind": "bird",
+                                "updated": "2026-05-08T06:05:00+03:00",
+                                "badge": "2",
+                                "subtitle": "2 species · 8.5. · 5.7 km southeast",
+                                "color": "#2e7d32",
+                                "opacity": 0.4,
+                                "distance_km": 5.7,
+                                "details": [
+                                    {
+                                        "label": "White Wagtail",
+                                        "value": "5 birds · 06:05"
+                                    },
+                                    {
+                                        "label": "Eurasian Curlew",
+                                        "value": "2 birds · 05:50"
+                                    }
+                                ],
+                                "link": {
+                                    "url": "https://ebird.org/hotspot/L1000005",
+                                    "label": "Hotspot on eBird"
+                                },
+                                "list": {
+                                    "text": "2 species · 8.5.",
+                                    "value": "5.7 km"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "feed_type": "nature",
+                "legend": [
+                    {
+                        "color": "#2e7d32",
+                        "label": "sighting place"
+                    },
+                    {
+                        "color": "#d84315",
+                        "label": "notable"
+                    }
+                ],
+                "list": {
+                    "sort": [
+                        {
+                            "key": "distance",
+                            "label": "Distance",
+                            "property": "distance_km"
+                        },
+                        {
+                            "key": "newest",
+                            "label": "Newest",
+                            "property": "updated",
+                            "order": "desc"
+                        }
+                    ],
+                    "default": "distance",
+                    "count": "sighting places"
+                }
+            }
+        }
+    },
+    "entities": {
+        "sensor.birds_nearby_notable": {
+            "device_id": "birds",
+            "platform": "birds_nearby",
+            "translation_key": "notable"
+        },
+        "sensor.birds_nearby_recent": {
+            "device_id": "birds",
+            "platform": "birds_nearby",
+            "translation_key": "recent"
+        },
+        "sensor.birds_nearby_year_list": {
+            "device_id": "birds",
+            "platform": "birds_nearby",
+            "translation_key": "year_list"
+        },
+        "sensor.birds_nearby_sighting_places": {
+            "device_id": "birds",
+            "platform": "birds_nearby",
+            "translation_key": "map"
+        }
+    },
+    "devices": {
+        "birds": {
+            "name": "Birds Nearby",
+            "name_by_user": null
+        }
+    },
+    "shots": [
+        {
+            "name": "dashboard",
+            "width": 1280,
+            "popup": "6",
+            "view": {
+                "type": "sections",
+                "max_columns": 3,
+                "sections": [
+                    {
+                        "type": "grid",
+                        "column_span": 2,
+                        "cards": [
+                            {
+                                "type": "custom:map-feed-card",
+                                "map_height": 436,
+                                "list": true,
+                                "entities": [
+                                    {
+                                        "entity": "sensor.birds_nearby_sighting_places",
+                                        "show_area": true
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "type": "grid",
+                        "cards": [
+                            {
+                                "type": "custom:birds-nearby-card",
+                                "device": "birds",
+                                "max_height": 500
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "name": "card-notable",
+            "width": 400,
+            "card": {
+                "type": "custom:birds-nearby-card",
+                "device": "birds",
+                "max_height": 500
+            }
+        },
+        {
+            "name": "card-recent",
+            "width": 400,
+            "card": {
+                "type": "custom:birds-nearby-card",
+                "device": "birds",
+                "max_height": 500
+            },
+            "states": {
+                "sensor.birds_nearby_notable": {
+                    "state": "0",
+                    "attributes": {
+                        "friendly_name": "Birds Nearby Notable",
+                        "unit_of_measurement": "species",
+                        "state_class": "measurement",
+                        "attribution": "Data provided by eBird.org (https://ebird.org)",
+                        "sightings": []
+                    }
+                }
+            }
+        }
+    ]
+}
