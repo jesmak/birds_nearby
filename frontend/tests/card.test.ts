@@ -687,12 +687,12 @@ describe("birds-nearby-card-editor", () => {
     });
 
     it("offers the full card's options, the greatest height only while the card follows its content", async () => {
-        expect(await names({})).toEqual(["device", "layout", "title", "icon", "open_latest_month", "list_rows"]);
+        expect(await names({})).toEqual(["layout", "title", "icon", "device", "open_latest_month", "list_rows"]);
         expect(await names({ grid_options: { rows: 6 } })).not.toContain("list_rows");
     });
 
     it("offers the line its icon alone", async () => {
-        expect(await names({ layout: "line" })).toEqual(["device", "layout", "icon"]);
+        expect(await names({ layout: "line" })).toEqual(["layout", "icon", "device"]);
     });
 
     it("leaves the defaults and emptied fields out of the configuration, and the YAML-only options as they are", () => {

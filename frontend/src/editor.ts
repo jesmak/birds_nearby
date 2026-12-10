@@ -1,5 +1,5 @@
 /**
- * The card's visual editor: the area and the layout, then the full card's title, icon, the year list's newest month and
+ * The card's visual editor: the layout, then the full card's title, the icon, the area, the year list's newest month and
  * the list's greatest height, which a card held to a height in a sections view has no use for. The line's icon replaces
  * its bird. The rows, height and scrollbar are set in YAML only.
  */
@@ -8,6 +8,7 @@ import type { TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
 
 import { DEFAULT_LIST_ROWS, LAYOUTS, PLATFORM } from "./const";
+import { helperOf, layoutField, listRowsField } from "./editor-parts";
 import type { HomeAssistant } from "./hass";
 import { heightStyle } from "./list-size";
 import { browserLanguage, translate } from "./localize/localize";
@@ -23,20 +24,11 @@ function schema(config: BirdsNearbyCardConfig, text: (key: string) => string) {
     const line = config.layout === "line";
     const held = heightStyle(config, "grid") !== "";
     return [
-        { name: "device", required: true, selector: { device: { filter: { integration: PLATFORM } } } },
-        {
-            name: "layout",
-            required: true,
-            selector: { select: { mode: "dropdown", options: LAYOUTS.map((value) => ({ value, label: text(`editor.layout_${value}`) })) } },
-        },
+        layoutField(LAYOUTS, text),
         ...(line ? [] : [{ name: "title", selector: { text: {} } }]),
         { name: "icon", selector: { icon: {} } },
-        ...(line
-            ? []
-            : [
-                  { name: "open_latest_month", selector: { boolean: {} } },
-                  ...(held ? [] : [{ name: "list_rows", selector: { number: { min: 1, max: 20, step: 1, mode: "box" } } }]),
-              ]),
+        { name: "device", required: true, selector: { device: { filter: { integration: PLATFORM } } } },
+        ...(line ? [] : [{ name: "open_latest_month", selector: { boolean: {} } }, ...listRowsField(held)]),
     ];
 }
 
@@ -98,9 +90,7 @@ export class BirdsNearbyCardEditor extends LitElement {
     }
 
     private helper(name: string): string | undefined {
-        const key = `editor.${name}_helper`;
-        const helper = translate(this.language(), key);
-        return helper === key ? undefined : helper;
+        return helperOf((key) => this.text(key), name);
     }
 
     private language(): string {

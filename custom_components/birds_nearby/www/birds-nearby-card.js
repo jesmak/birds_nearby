@@ -610,6 +610,26 @@ var LAYOUTS = ["full", "line"];
 var DEFAULT_LIST_ROWS = 5;
 var LIST_MIN_ROWS = 3;
 
+// src/editor-parts.ts
+function helperOf(text, name) {
+  const key = `editor.${name}_helper`;
+  const helper = text(key);
+  return helper === key ? void 0 : helper;
+}
+function dropdown(name, values, text) {
+  return {
+    name,
+    required: true,
+    selector: { select: { mode: "dropdown", options: values.map((value) => ({ value, label: text(`editor.${name}_${value}`) })) } }
+  };
+}
+function layoutField(layouts, text) {
+  return dropdown("layout", layouts, text);
+}
+function listRowsField(held) {
+  return held ? [] : [{ name: "list_rows", selector: { number: { min: 1, max: 20, step: 1, mode: "box" } } }];
+}
+
 // src/list-size.ts
 var ROW_PX = 56;
 var ROW_GAP_PX = 8;
@@ -725,11 +745,11 @@ var en_default = {
     layout_full: "Full",
     layout_line: "Line",
     title: "Title",
-    title_helper: "A space leaves the title out. With no title and no icon the header is hidden altogether.",
+    title_helper: "Left empty, the title shown is Birds nearby. If a space is set as its content, the title is hidden. With no title and no icon the whole header is hidden.",
     icon: "Icon",
     open_latest_month: "Open the year list's newest month",
     list_rows: "Greatest height of the list, in rows",
-    list_rows_helper: "The rows are those of a sections view. Meant for a card whose height adjusts by itself. With this you can limit how tall the card gets."
+    list_rows_helper: "Rows mean the rows of a sections view. A list longer than this scrolls."
   }
 };
 
@@ -782,14 +802,14 @@ var fi_default = {
   editor: {
     device: "Alue",
     layout: "Asettelu",
-    layout_full: "Koko kortti",
+    layout_full: "T\xE4ysi",
     layout_line: "Rivi",
     title: "Otsikko",
-    title_helper: "V\xE4lily\xF6nti j\xE4tt\xE4\xE4 otsikon pois. Ilman otsikkoa ja kuvaketta otsikkorivi piilotetaan kokonaan.",
+    title_helper: "Tyhj\xE4ksi j\xE4tettyn\xE4 otsikkona n\xE4ytet\xE4\xE4n Lintuhavainnot. Jos sis\xE4ll\xF6ksi asetetaan v\xE4lily\xF6nti, otsikko piilotetaan. Ilman otsikkoa ja kuvaketta koko otsikkorivi piilotetaan.",
     icon: "Kuvake",
     open_latest_month: "Avaa vuosilistan uusin kuukausi",
     list_rows: "Listan suurin korkeus rivein\xE4",
-    list_rows_helper: "Riveill\xE4 tarkoitetaan osiot-n\xE4kym\xE4n rivik\xE4sitett\xE4. Tarkoitettu k\xE4ytett\xE4v\xE4ksi, kun kortin korkeus s\xE4\xE4tyy automaattisesti. T\xE4ll\xE4 asetuksella voit rajoittaa kortin enimm\xE4iskorkeutta."
+    list_rows_helper: "Riveill\xE4 tarkoitetaan osiot-n\xE4kym\xE4n rivej\xE4. T\xE4t\xE4 pidempi lista vierii."
   }
 };
 
@@ -833,18 +853,11 @@ function schema(config, text) {
   const line = config.layout === "line";
   const held = heightStyle(config, "grid") !== "";
   return [
-    { name: "device", required: true, selector: { device: { filter: { integration: PLATFORM } } } },
-    {
-      name: "layout",
-      required: true,
-      selector: { select: { mode: "dropdown", options: LAYOUTS.map((value) => ({ value, label: text(`editor.layout_${value}`) })) } }
-    },
+    layoutField(LAYOUTS, text),
     ...line ? [] : [{ name: "title", selector: { text: {} } }],
     { name: "icon", selector: { icon: {} } },
-    ...line ? [] : [
-      { name: "open_latest_month", selector: { boolean: {} } },
-      ...held ? [] : [{ name: "list_rows", selector: { number: { min: 1, max: 20, step: 1, mode: "box" } } }]
-    ]
+    { name: "device", required: true, selector: { device: { filter: { integration: PLATFORM } } } },
+    ...line ? [] : [{ name: "open_latest_month", selector: { boolean: {} } }, ...listRowsField(held)]
   ];
 }
 var BirdsNearbyCardEditor = class extends i4 {
@@ -895,9 +908,7 @@ var BirdsNearbyCardEditor = class extends i4 {
     return translate(this.language(), key);
   }
   helper(name) {
-    const key = `editor.${name}_helper`;
-    const helper = translate(this.language(), key);
-    return helper === key ? void 0 : helper;
+    return helperOf((key) => this.text(key), name);
   }
   language() {
     return this.hass?.locale?.language ?? this.hass?.language ?? browserLanguage();

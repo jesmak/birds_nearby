@@ -46,13 +46,13 @@
     "editor": {
         "device": "Alue",
         "layout": "Asettelu",
-        "layout_full": "Koko kortti",
+        "layout_full": "Täysi",
         "layout_line": "Rivi",
         "title": "Otsikko",
-        "title_helper": "Välilyönti jättää otsikon pois. Ilman otsikkoa ja kuvaketta otsikkorivi piilotetaan kokonaan.",
+        "title_helper": "Tyhjäksi jätettynä otsikkona näytetään Lintuhavainnot. Jos sisällöksi asetetaan välilyönti, otsikko piilotetaan. Ilman otsikkoa ja kuvaketta koko otsikkorivi piilotetaan.",
         "icon": "Kuvake",
         "open_latest_month": "Avaa vuosilistan uusin kuukausi",
         "list_rows": "Listan suurin korkeus riveinä",
-        "list_rows_helper": "Riveillä tarkoitetaan osiot-näkymän rivikäsitettä. Tarkoitettu käytettäväksi, kun kortin korkeus säätyy automaattisesti. Tällä asetuksella voit rajoittaa kortin enimmäiskorkeutta."
+        "list_rows_helper": "Riveillä tarkoitetaan osiot-näkymän rivejä. Tätä pidempi lista vierii."
     }
 }

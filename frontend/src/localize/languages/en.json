@@ -49,10 +49,10 @@
         "layout_full": "Full",
         "layout_line": "Line",
         "title": "Title",
-        "title_helper": "A space leaves the title out. With no title and no icon the header is hidden altogether.",
+        "title_helper": "Left empty, the title shown is Birds nearby. If a space is set as its content, the title is hidden. With no title and no icon the whole header is hidden.",
         "icon": "Icon",
         "open_latest_month": "Open the year list's newest month",
         "list_rows": "Greatest height of the list, in rows",
-        "list_rows_helper": "The rows are those of a sections view. Meant for a card whose height adjusts by itself. With this you can limit how tall the card gets."
+        "list_rows_helper": "Rows mean the rows of a sections view. A list longer than this scrolls."
     }
 }
