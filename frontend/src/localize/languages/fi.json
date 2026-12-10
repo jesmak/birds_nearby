@@ -4,12 +4,14 @@
         "description": "Alueen huomionarvoiset havainnot, viimeaikaiset lajit ja vuosilista Birds Nearby -integraatiosta",
         "title": "Lintuhavainnot",
         "invalid_configuration": "Valitse alue Birds Nearby -integraatiosta",
-        "invalid_height": "Korkeuden pitää olla positiivinen määrä pikseleitä",
-        "invalid_row_step": "Virheellinen pyöristys. Pyöristyksen (row_step) on oltava full tai half.",
-        "invalid_scroll_indicator": "Virheellinen scroll_indicator. Sen on oltava both, fade tai scrollbar.",
         "no_area": "Aluetta ei löydy. Se on ehkä poistettu tai poistettu käytöstä Birds Nearby -integraatiossa.",
         "not_found": "Anturia ei löydy. Se on ehkä poistettu käytöstä.",
-        "unavailable": "eBirdistä ei saada nyt tietoja"
+        "unavailable": "eBirdistä ei saada nyt tietoja",
+        "invalid_option": "Virheellinen asetus. layoutin on oltava full tai line, titlen ja iconin tekstiä, ja hide_scrollbarin ja open_latest_monthin true tai false.",
+        "removed_options": "Nämä asetukset eivät ole enää käytössä, {options}. Poista ne. Lisätietoja README:n päivitysosiosta.",
+        "invalid_rows": "Virheellinen rows. Sen on oltava kokonaisluku, vähintään {min}.",
+        "invalid_height": "Virheellinen height. Sen on oltava luku pikseleinä, vähintään {min}.",
+        "invalid_list_rows": "Virheellinen list_rows. Sen on oltava kokonaisluku, vähintään 1."
     },
     "tabs": {
         "notable": "Huomionarvoiset",
@@ -18,7 +20,8 @@
     },
     "empty": {
         "notable": "Ei huomionarvoisia havaintoja 30 päivään",
-        "recent": "Ei havaintoja {days} päivään",
+        "recent_one": "Ei havaintoja vuorokauteen",
+        "recent_other": "Ei havaintoja {days} päivään",
         "year_list": "Tämän vuoden listalla ei ole vielä lajeja"
     },
     "row": {
@@ -34,22 +37,21 @@
     },
     "year": {
         "before_installation": "Ennen asennusta",
-        "first": "ensimmäinen",
-        "last_year": "Viime vuonna {date}",
-        "species_one": "{count} laji",
-        "species_other": "{count} lajia"
+        "last_year": "Viime vuonna {date}"
+    },
+    "line": {
+        "first_of_year": "vuoden ensimmäinen"
     },
     "editor": {
         "device": "Alue",
+        "layout": "Asettelu",
+        "layout_full": "Koko kortti",
+        "layout_line": "Rivi",
         "title": "Otsikko",
-        "row_step": "Pyöristys osioihin jaetussa näkymässä",
-        "row_step_helper": "Automaattisella rivikorkeudella kortin korkeus pyöristetään ylöspäin kokonaisiin riveihin, tai tilan säästämiseksi puolikkaisiin riveihin.",
-        "row_step_full": "Kokonaisiin riveihin",
-        "row_step_half": "Puolikkaisiin riveihin",
-        "scroll_indicator": "Vieritys",
-        "scroll_indicator_helper": "Näkyy, kun kortin korkeus on rajattu eikä koko sisältö mahdu siihen",
-        "scroll_indicator_both": "Häivytetty reuna ja vierityspalkki",
-        "scroll_indicator_fade": "Häivytetty reuna",
-        "scroll_indicator_scrollbar": "Vierityspalkki"
+        "title_helper": "Välilyönti jättää otsikon pois. Ilman otsikkoa ja kuvaketta otsikkorivi piilotetaan kokonaan.",
+        "icon": "Kuvake",
+        "open_latest_month": "Avaa vuosilistan uusin kuukausi",
+        "list_rows": "Listan suurin korkeus riveinä",
+        "list_rows_helper": "Riveillä tarkoitetaan osiot-näkymän rivikäsitettä. Tarkoitettu käytettäväksi, kun kortin korkeus säätyy automaattisesti. Tällä asetuksella voit rajoittaa kortin enimmäiskorkeutta."
     }
 }

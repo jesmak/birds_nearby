@@ -1,12 +1,21 @@
-import type { ScrollIndicatorConfig } from "./fade";
 import type { LovelaceCardConfig } from "./hass";
-import type { RowStepConfig } from "./rows";
+import type { SizeConfig } from "./list-size";
 
-export interface BirdsNearbyCardConfig extends LovelaceCardConfig, RowStepConfig, ScrollIndicatorConfig {
+/** The whole card with its three lists, or a single row of what is newest. */
+export type Layout = "full" | "line";
+
+export interface BirdsNearbyCardConfig extends LovelaceCardConfig, SizeConfig {
     /** The area's device, from the Birds Nearby integration. */
     device: string;
-    /** Replaces the card's title. */
+    layout?: Layout;
+    /** Replaces the card's title. A title of only spaces is none. */
     title?: string;
+    /** An icon in a disc before the title, and on the line in place of the bird. */
+    icon?: string;
+    /** Hides the list's scrollbar, leaving its fading edges. */
+    hide_scrollbar?: boolean;
+    /** Whether the year list opens with its newest month open. On unless set to false. */
+    open_latest_month?: boolean;
 }
 
 /** A sighting as the integration's notable and recent sensors give it. */

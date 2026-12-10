@@ -218,15 +218,18 @@ the observer typed, often an address, so it isn't shown.
 ## Birds Nearby card
 
 <p>
-<img src="https://raw.githubusercontent.com/jesmak/birds_nearby/main/docs/images/card-notable-light.png#gh-light-mode-only" width="400" alt="The card with the counts of one notable sighting, 24 recent species and 87 species on the year list, open on the notable sighting, a Citrine Wagtail not yet reviewed, with its picture, place, count and time">
-<img src="https://raw.githubusercontent.com/jesmak/birds_nearby/main/docs/images/card-notable-dark.png#gh-dark-mode-only" width="400" alt="The card with the counts of one notable sighting, 24 recent species and 87 species on the year list, open on the notable sighting, a Citrine Wagtail not yet reviewed, with its picture, place, count and time">
+<img src="https://raw.githubusercontent.com/jesmak/birds_nearby/main/docs/images/card-notable-light.png#gh-light-mode-only" width="400" alt="The card's segmented control with one notable sighting, 24 recent species and 24 species on the year list, open on the notable sighting, a Citrine Wagtail not yet reviewed, with its picture, place, count and time">
+<img src="https://raw.githubusercontent.com/jesmak/birds_nearby/main/docs/images/card-notable-dark.png#gh-dark-mode-only" width="400" alt="The card's segmented control with one notable sighting, 24 recent species and 24 species on the year list, open on the notable sighting, a Citrine Wagtail not yet reviewed, with its picture, place, count and time">
 <img src="https://raw.githubusercontent.com/jesmak/birds_nearby/main/docs/images/card-recent-light.png#gh-light-mode-only" width="400" alt="The card on the recent species, each with its picture, scientific name, place, count and time, the Horned Grebe tagged VU, the list fading out at the bottom where it scrolls">
 <img src="https://raw.githubusercontent.com/jesmak/birds_nearby/main/docs/images/card-recent-dark.png#gh-dark-mode-only" width="400" alt="The card on the recent species, each with its picture, scientific name, place, count and time, the Horned Grebe tagged VU, the list fading out at the bottom where it scrolls">
+<img src="https://raw.githubusercontent.com/jesmak/birds_nearby/main/docs/images/card-year-light.png#gh-light-mode-only" width="400" alt="The card on the year list, May's panel open with its seven species, each with its scientific name, the day it was first seen and last year's date where there was one">
+<img src="https://raw.githubusercontent.com/jesmak/birds_nearby/main/docs/images/card-year-dark.png#gh-dark-mode-only" width="400" alt="The card on the year list, May's panel open with its seven species, each with its scientific name, the day it was first seen and last year's date where there was one">
 </p>
 
-The integration comes with a dashboard card for one area. The counts of its notable sightings, recent species and year
-list are tabs, and under them is the chosen list. The card opens on the notable sightings when there are any, otherwise
-on the recent species.
+The integration comes with a dashboard card for one area. Its notable sightings, recent species and year list are the
+choices of a segmented control, each with its count, and under it is the chosen list. The card opens on the notable
+sightings when there are any, otherwise on the recent species. As a line, the card is a single row with the newest
+notable sighting, or with the species most lately seen for the first time this year.
 
 The integration serves the card itself and adds it to the dashboards' resources when it starts, so the card is always
 the integration's own version. With the resources set in YAML (`resource_mode: yaml`), it can't add or update itself,
@@ -235,21 +238,28 @@ and the log says which line to add, change or remove.
 ### Card options
 
 The card has a visual editor. Add **Birds Nearby** from the card picker and choose the area. The card finds the area's
-sensors through its device, whatever they are called. The options can also be written by hand, and `height_mode`,
-`height` and `max_height` only by hand. In a sections view the layout tab sets the card's height. They are for where
-there is no layout tab, such as a masonry or panel view, or a stack or other card the card is inside, even in a sections
-view.
+sensors through its device, whatever they are called. The options can also be written by hand.
 
-| Name               | Type   | Description                                                                                                                                                                                                                                                                                                                | Default                                                                         |
-| ------------------ | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `type`             | string | `custom:birds-nearby-card`                                                                                                                                                                                                                                                                                                 | required                                                                        |
-| `device`           | string | The area's device                                                                                                                                                                                                                                                                                                          | required                                                                        |
-| `title`            | string | Replaces the title, Birds nearby                                                                                                                                                                                                                                                                                           |                                                                                 |
-| `height_mode`      | string | How tall the card is. `auto` fits its content, `fixed` keeps it at `height`, `max` lets it grow up to `max_height`. In `fixed` and `max` the list scrolls under the counts. A height in grid rows, set in the layout tab of a sections view, is used instead                                                               | `fixed` when `height` is set, `max` when only `max_height` is, otherwise `auto` |
-| `height`           | number | The card's height in pixels, for `fixed`                                                                                                                                                                                                                                                                                   |                                                                                 |
-| `max_height`       | number | The card's greatest height in pixels, for `max`. The card picker sets 500, so a busy area's list doesn't take over the dashboard                                                                                                                                                                                           |                                                                                 |
-| `row_step`         | string | How the card rounds its height on automatic rows in a sections view, with `height_mode` `auto` or `max`. `full` rounds it up to whole rows, so the cards under it stay on the rows. `half` rounds it up to half rows, which saves space but can leave the cards under it half a row off the rows of the sections beside it | `full`                                                                          |
-| `scroll_indicator` | string | How the list shows that there is more when it scrolls in a card held to a height. `both` fades the edges where the list runs on and shows a thin scrollbar, `fade` only fades the edges, `scrollbar` only shows the scrollbar                                                                                              | `both`                                                                          |
+| Name                | Type    | Description                                                                                                                                            | Default                     |
+| ------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------- |
+| `type`              | string  | `custom:birds-nearby-card`                                                                                                                             | required                    |
+| `device`            | string  | The area's device                                                                                                                                      | required                    |
+| `layout`            | string  | `full` for the card with its three lists, or `line` for a single row with the newest notable sighting or first of the year                             | `full`                      |
+| `title`             | string  | The card's title. A space leaves it out, and with no `icon` either the card has no header                                                              | Birds nearby, translated    |
+| `icon`              | string  | An icon before the title, or on the line in place of the bird                                                                                          | none, or the bird on a line |
+| `open_latest_month` | boolean | Opens the year list's newest month when the list is shown. The other months start folded                                                               | `true`                      |
+| `list_rows`         | number  | The list's greatest height in rows of a sections view, 1 or more, while the card's height follows its content ([Sizes](#sizes)). A longer list scrolls | `5`                         |
+
+#### Options set in YAML only
+
+These hold the card to a height where a sections view's layout tab can't, such as in a masonry or panel view or a stack.
+The line keeps its own height and leaves them out.
+
+| Name             | Type    | Description                                                                                                                                                                                    | Default |
+| ---------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| `rows`           | number  | Holds the card to this many rows of a sections view, 3 or more, where there is no layout tab to do it, such as a masonry or panel view or a stack. Rows set in the layout tab are used instead |         |
+| `height`         | number  | Holds the card to this many pixels instead, 184 or more, for a dashboard fitted by the pixel. `rows` is used instead when both are set                                                         |         |
+| `hide_scrollbar` | boolean | Hides the list's scrollbar. The list still fades at the edge where it runs on                                                                                                                  | `false` |
 
 ### The lists
 
@@ -258,26 +268,35 @@ the count and time. A personal location shows only its distance and direction, a
 left out shows as present. The time is the observation's own, in the area's local time, so a sighting is shown with its
 date and never as today or yesterday. A recent species that is also notable is tagged as such, a notable sighting eBird
 hasn't reviewed yet is tagged as not reviewed, and a species vulnerable or worse on the IUCN Red List has its category.
-Tapping a row opens the species' picture at full width with its credit, the number of checklists a notable species was
-reported on, and a link to the species on eBird.
+Where a tag's word doesn't fit beside the name, it becomes a small mark with the word as its tooltip. Tapping a row
+opens the species' picture at full width with its credit, the number of checklists a notable species was reported on,
+and a link to the species on eBird.
 
-The year list is grouped by the day each species was first seen, the newest day first. The species already seen when
-the integration was set up come last, as a group of their own, since their first day isn't known. A species seen last
-year shows the day it was first seen then. The year list has pictures of its own, so a species not
-seen lately keeps its picture, and only a species with no picture found has the bird instead.
+The year list is in panels by the month each species was first seen, the newest month first, each species with the day
+it was first seen. The species already seen when the integration was set up come last, in a panel of their own, since
+their first day isn't known. Every panel folds, and a folded one shows the first few pictures of its species. The newest
+month opens by itself unless `open_latest_month` is `false`, and a panel opened or folded by hand stays so until the page
+is loaded again. A species seen last year shows the day it was first seen then. The year list has pictures of its own,
+so a species not seen lately keeps its picture, and only a species with no picture found has the bird instead.
+
+There is nothing to tap, hold or double tap besides that. A row opens its picture, and the eBird link opens the species'
+page.
 
 ### Sizes
 
-The card fills a section by default and can be made as narrow as three quarters of one. On automatic rows in a sections
-view, it ends on whole rows, or on half rows with `row_step: half`, and any room left over goes under the title. With
-`max_height`, as a card added from the picker has, it grows the same way up to that height rounded down to its rows, so it
-stays on the rows when it reaches it too. The
-counts become rows of their own whenever a count or its name doesn't fit a third of the card, and a sighting's count and
-time move under its place whenever they don't fit beside its names and place. Held to a height, the title and the counts
-stay in place and the list scrolls, fading out at its edge. The title, the area, the counts' names and each row's texts
-then keep to one line, cut short with the whole text as a tooltip, so the card's height doesn't change with the
-sightings. The card is never held lower than four rows, enough for the title, the counts as rows and one sighting with
-its count and time under it.
+In a sections view the card is the section's full width by default, and can be made as narrow as three quarters of the
+section. The line is one row and can be made as narrow as half the section.
+
+Left to itself, the list is as tall as its sightings, up to `list_rows` rows of a sections view, five by default, and
+scrolls past that. The card ends on a whole row, and the room that leaves goes to a list that scrolls or under it. Held
+to rows, by the layout tab of a sections view or by `rows` where there is none, the card is that tall whatever it lists,
+and the list scrolls in the room it has. `height` holds it in pixels instead. It can be held to 3 rows at the least,
+enough for the title, the lists' choices and one sighting.
+
+Every text keeps to one line, cut short with the whole text as a tooltip. Where the area's name doesn't fit beside the
+title, it moves under it, in room the header always keeps for it. Where a list's name doesn't fit in its choice, the
+choices show icons with their counts instead. Where a row's texts would be cut short beside the times, the list leaves
+the times out and shows only the dates.
 
 ## Examples
 
@@ -339,9 +358,26 @@ entities:
     show_area: true
 ```
 
+## Upgrading from 1.4
+
+The integration needs nothing. A card with `height_mode`, `max_height`, `row_step` or `scroll_indicator` shows an error
+that names them until they are removed.
+
+- **`height_mode: max` with `max_height`**, which a card added from the picker had, becomes `list_rows`, the list's
+  greatest height in rows of 64 pixels. The card still follows its content.
+- **`height_mode: fixed` with `height`** keeps its `height`, from 184 pixels up, once `height_mode` is removed. Rows in
+  the layout tab of a sections view, or `rows` elsewhere, do the same in whole rows, where a row is 64 pixels less the
+  last one's 8. A `height` alone was already `fixed`, and carries over as it is.
+- **`row_step`** has nothing in its place. The card ends on whole rows.
+- **`scroll_indicator: fade`** becomes `hide_scrollbar: true`. The other two values have nothing in their place, as the
+  list now always fades its edge and shows its scrollbar.
+
+The year list is in panels by month instead of groups by day. The lists' counts are a segmented control instead of
+tabs, and every text keeps to one line rather than wrapping.
+
 ## Upgrading from 1.2
 
-Nothing is required. The year list's species up to the day the integration was set up lose their dates, which were
+Nothing is required for the integration. A card goes as [from 1.4](#upgrading-from-14). The year list's species up to the day the integration was set up lose their dates, which were
 the newest sighting of each species in the 30 days before it, not the first. Over the next days the species in the
 memory are looked up in eBird's taxonomy. Spuhs, slashes and hybrids then leave the year lists, and a subspecies
 group listed beside its species merges into it. An automation reading `first_seen` should allow it to be empty.

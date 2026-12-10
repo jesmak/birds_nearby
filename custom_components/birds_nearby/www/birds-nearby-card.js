@@ -1,4 +1,4 @@
-/*! birds-nearby-card 1.4.0 | MIT License */
+/*! birds-nearby-card 2.0.0 | MIT License */
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __decorateClass = (decorators, target, key, kind) => {
@@ -597,44 +597,321 @@ function r5(r6) {
 }
 
 // src/const.ts
-var CARD_VERSION = "1.4.0";
-var DEFAULT_SCROLL_INDICATOR = "both";
+var CARD_VERSION = "2.0.0";
 var PLATFORM = "birds_nearby";
 var SENSORS = ["notable", "recent", "year_list"];
+var SENSOR_ICONS = {
+  notable: "mdi:star-outline",
+  recent: "mdi:clock-outline",
+  year_list: "mdi:format-list-numbered"
+};
 var THREATENED = ["VU", "EN", "CR", "EW", "EX"];
-var STUB_MAX_HEIGHT = 500;
+var LAYOUTS = ["full", "line"];
+var DEFAULT_LIST_ROWS = 5;
+var LIST_MIN_ROWS = 3;
 
-// src/fade.ts
-var SCROLL_INDICATORS = ["both", "fade", "scrollbar"];
-function validScrollIndicator(config) {
-  return config.scroll_indicator === void 0 || config.scroll_indicator === null || SCROLL_INDICATORS.includes(config.scroll_indicator);
+// src/list-size.ts
+var ROW_PX = 56;
+var ROW_GAP_PX = 8;
+var DEFAULT_LIST_ROWS2 = 4;
+var REMOVED_OPTIONS = ["height_mode", "max_height", "row_step", "scroll_indicator"];
+function removedOptions(config) {
+  return REMOVED_OPTIONS.filter((name) => name in config);
 }
-function scrollIndicator(config, fallback) {
-  return config.scroll_indicator ?? fallback;
+function rowsHeight(rows) {
+  return rows * (ROW_PX + ROW_GAP_PX) - ROW_GAP_PX;
 }
-function scrollIndicatorSchema(text) {
-  return [
-    {
-      name: "scroll_indicator",
-      selector: {
-        select: {
-          mode: "dropdown",
-          options: SCROLL_INDICATORS.map((value) => ({ value, label: text(`editor.scroll_indicator_${value}`) }))
-        }
-      }
+function rowsOf(height) {
+  return Math.max(1, Math.ceil((height + ROW_GAP_PX) / (ROW_PX + ROW_GAP_PX)));
+}
+function validRows(config, minRows) {
+  const rows = config.rows;
+  return rows === void 0 || rows === null || Number.isInteger(rows) && rows >= minRows;
+}
+function validHeight(config, minRows) {
+  const height = config.height;
+  return height === void 0 || height === null || typeof height === "number" && height >= rowsHeight(minRows);
+}
+function validListRows(config) {
+  const rows = config.list_rows;
+  return rows === void 0 || rows === null || Number.isInteger(rows) && rows >= 1;
+}
+function layoutRows(config) {
+  return config.grid_options ? config.grid_options.rows : config.layout_options?.grid_rows;
+}
+function wholeRows(height) {
+  return rowsHeight(rowsOf(height));
+}
+function listHeight(config) {
+  return (config.list_rows ?? DEFAULT_LIST_ROWS2) * (ROW_PX + ROW_GAP_PX);
+}
+function ownHeight(config) {
+  if (typeof config.rows === "number") {
+    return rowsHeight(config.rows);
+  }
+  return typeof config.height === "number" ? config.height : void 0;
+}
+function gridRows(config) {
+  const height = ownHeight(config);
+  return height === void 0 ? void 0 : rowsOf(height);
+}
+function heightStyle(config, layout) {
+  if (layout === "grid" && typeof layoutRows(config) === "number") {
+    return "height: 100%";
+  }
+  const height = ownHeight(config);
+  return height === void 0 ? "" : `height: ${height}px`;
+}
+function cardSize(config, rest = 2) {
+  const set = layoutRows(config);
+  const held = typeof set === "number" ? rowsHeight(set) : ownHeight(config);
+  return Math.ceil((held ?? wholeRows(listHeight(config) + rest * (ROW_PX + ROW_GAP_PX))) / 50);
+}
+function filledHeights(rest, list, most) {
+  const content = rest + Math.min(list, most);
+  const card = wholeRows(content - 0.01);
+  return list > most ? { card, list: most + card - content } : { card };
+}
+
+// src/localize/languages/en.json
+var en_default = {
+  common: {
+    name: "Birds Nearby",
+    description: "An area's notable sightings, recent species and year list from the Birds Nearby integration",
+    title: "Birds nearby",
+    invalid_configuration: "Choose an area from the Birds Nearby integration",
+    no_area: "The area isn't found. It may have been removed or disabled in the Birds Nearby integration.",
+    not_found: "The sensor isn't found. It may be disabled.",
+    unavailable: "No data from eBird right now",
+    invalid_option: "Invalid option. layout must be full or line, title and icon text, and hide_scrollbar and open_latest_month true or false.",
+    removed_options: "These options are no longer in use, {options}. Remove them. The README's section on upgrading tells more.",
+    invalid_rows: "Invalid rows. It must be a whole number of at least {min}.",
+    invalid_height: "Invalid height. It must be a number of pixels, at least {min}.",
+    invalid_list_rows: "Invalid list_rows. It must be a whole number of at least 1."
+  },
+  tabs: {
+    notable: "Notable",
+    recent: "Recent",
+    year_list: "Year list"
+  },
+  empty: {
+    notable: "No notable sightings in the last 30 days",
+    recent_one: "No sightings in the last day",
+    recent_other: "No sightings in the last {days} days",
+    year_list: "No species on this year's list yet"
+  },
+  row: {
+    present: "present",
+    count_one: "{count} bird",
+    count_other: "{count} birds",
+    notable: "notable",
+    unreviewed: "not reviewed",
+    reports_one: "{count} checklist in 30 days",
+    reports_other: "{count} checklists in 30 days",
+    ebird: "The species on eBird",
+    no_picture: "No picture found"
+  },
+  year: {
+    before_installation: "Before installation",
+    last_year: "Last year {date}"
+  },
+  line: {
+    first_of_year: "first of the year"
+  },
+  editor: {
+    device: "Area",
+    layout: "Layout",
+    layout_full: "Full",
+    layout_line: "Line",
+    title: "Title",
+    title_helper: "A space leaves the title out. With no title and no icon the header is hidden altogether.",
+    icon: "Icon",
+    open_latest_month: "Open the year list's newest month",
+    list_rows: "Greatest height of the list, in rows",
+    list_rows_helper: "The rows are those of a sections view. Meant for a card whose height adjusts by itself. With this you can limit how tall the card gets."
+  }
+};
+
+// src/localize/languages/fi.json
+var fi_default = {
+  common: {
+    name: "Lintuhavainnot",
+    description: "Alueen huomionarvoiset havainnot, viimeaikaiset lajit ja vuosilista Birds Nearby -integraatiosta",
+    title: "Lintuhavainnot",
+    invalid_configuration: "Valitse alue Birds Nearby -integraatiosta",
+    no_area: "Aluetta ei l\xF6ydy. Se on ehk\xE4 poistettu tai poistettu k\xE4yt\xF6st\xE4 Birds Nearby -integraatiossa.",
+    not_found: "Anturia ei l\xF6ydy. Se on ehk\xE4 poistettu k\xE4yt\xF6st\xE4.",
+    unavailable: "eBirdist\xE4 ei saada nyt tietoja",
+    invalid_option: "Virheellinen asetus. layoutin on oltava full tai line, titlen ja iconin teksti\xE4, ja hide_scrollbarin ja open_latest_monthin true tai false.",
+    removed_options: "N\xE4m\xE4 asetukset eiv\xE4t ole en\xE4\xE4 k\xE4yt\xF6ss\xE4, {options}. Poista ne. Lis\xE4tietoja README:n p\xE4ivitysosiosta.",
+    invalid_rows: "Virheellinen rows. Sen on oltava kokonaisluku, v\xE4hint\xE4\xE4n {min}.",
+    invalid_height: "Virheellinen height. Sen on oltava luku pikselein\xE4, v\xE4hint\xE4\xE4n {min}.",
+    invalid_list_rows: "Virheellinen list_rows. Sen on oltava kokonaisluku, v\xE4hint\xE4\xE4n 1."
+  },
+  tabs: {
+    notable: "Huomionarvoiset",
+    recent: "Viimeaikaiset",
+    year_list: "Vuosilista"
+  },
+  empty: {
+    notable: "Ei huomionarvoisia havaintoja 30 p\xE4iv\xE4\xE4n",
+    recent_one: "Ei havaintoja vuorokauteen",
+    recent_other: "Ei havaintoja {days} p\xE4iv\xE4\xE4n",
+    year_list: "T\xE4m\xE4n vuoden listalla ei ole viel\xE4 lajeja"
+  },
+  row: {
+    present: "l\xE4sn\xE4",
+    count_one: "{count} yks.",
+    count_other: "{count} yks.",
+    notable: "huomionarvoinen",
+    unreviewed: "tarkastamaton",
+    reports_one: "{count} havaintoer\xE4 30 p\xE4iv\xE4ss\xE4",
+    reports_other: "{count} havaintoer\xE4\xE4 30 p\xE4iv\xE4ss\xE4",
+    ebird: "Laji eBirdiss\xE4",
+    no_picture: "Kuvaa ei l\xF6ytynyt"
+  },
+  year: {
+    before_installation: "Ennen asennusta",
+    last_year: "Viime vuonna {date}"
+  },
+  line: {
+    first_of_year: "vuoden ensimm\xE4inen"
+  },
+  editor: {
+    device: "Alue",
+    layout: "Asettelu",
+    layout_full: "Koko kortti",
+    layout_line: "Rivi",
+    title: "Otsikko",
+    title_helper: "V\xE4lily\xF6nti j\xE4tt\xE4\xE4 otsikon pois. Ilman otsikkoa ja kuvaketta otsikkorivi piilotetaan kokonaan.",
+    icon: "Kuvake",
+    open_latest_month: "Avaa vuosilistan uusin kuukausi",
+    list_rows: "Listan suurin korkeus rivein\xE4",
+    list_rows_helper: "Riveill\xE4 tarkoitetaan osiot-n\xE4kym\xE4n rivik\xE4sitett\xE4. Tarkoitettu k\xE4ytett\xE4v\xE4ksi, kun kortin korkeus s\xE4\xE4tyy automaattisesti. T\xE4ll\xE4 asetuksella voit rajoittaa kortin enimm\xE4iskorkeutta."
+  }
+};
+
+// src/localize/localize.ts
+var FILES = { "./languages/en.json": en_default, "./languages/fi.json": fi_default };
+var LANGUAGES = Object.fromEntries(
+  Object.entries(FILES).map(([path, table]) => [path.replace(/^.*\/|\.json$/g, "").toLowerCase(), table])
+);
+var LANGUAGE_CODES = Object.keys(LANGUAGES).sort();
+function translate(language, key) {
+  for (const code of languageCodes(language)) {
+    const text = read(LANGUAGES[code], key);
+    if (text !== void 0) {
+      return text;
     }
+  }
+  return read(LANGUAGES.en, key) ?? key;
+}
+function languageCodes(language) {
+  const tag = (language ?? "en").trim().toLowerCase().replace(/_/g, "-");
+  const base = tag.split("-")[0];
+  return tag === base ? [base] : [tag, base];
+}
+function read(table, key) {
+  let value = table;
+  for (const part of key.split(".")) {
+    if (value === null || typeof value !== "object") {
+      return void 0;
+    }
+    value = value[part];
+  }
+  return typeof value === "string" ? value : void 0;
+}
+function browserLanguage() {
+  return document.documentElement.lang || navigator.language || "en";
+}
+
+// src/editor.ts
+var DEFAULTS = { layout: "full", open_latest_month: true };
+function schema(config, text) {
+  const line = config.layout === "line";
+  const held = heightStyle(config, "grid") !== "";
+  return [
+    { name: "device", required: true, selector: { device: { filter: { integration: PLATFORM } } } },
+    {
+      name: "layout",
+      required: true,
+      selector: { select: { mode: "dropdown", options: LAYOUTS.map((value) => ({ value, label: text(`editor.layout_${value}`) })) } }
+    },
+    ...line ? [] : [{ name: "title", selector: { text: {} } }],
+    { name: "icon", selector: { icon: {} } },
+    ...line ? [] : [
+      { name: "open_latest_month", selector: { boolean: {} } },
+      ...held ? [] : [{ name: "list_rows", selector: { number: { min: 1, max: 20, step: 1, mode: "box" } } }]
+    ]
   ];
 }
-function scrollIndicatorData(config, fallback) {
-  return { ...config, scroll_indicator: scrollIndicator(config, fallback) };
-}
-function tidyScrollIndicator(config, fallback) {
-  const tidied = { ...config };
-  if (scrollIndicator(tidied, fallback) === fallback) {
-    delete tidied.scroll_indicator;
+var BirdsNearbyCardEditor = class extends i4 {
+  setConfig(config) {
+    this.config = { ...config };
   }
-  return tidied;
+  render() {
+    if (!this.hass || !this.config) {
+      return A;
+    }
+    return b2`
+            <ha-form
+                .hass=${this.hass}
+                .data=${this.data(this.config)}
+                .schema=${schema(this.config, (key) => this.text(key))}
+                .computeLabel=${(entry) => this.text(`editor.${entry.name}`)}
+                .computeHelper=${(entry) => this.helper(entry.name)}
+                @value-changed=${this.valueChanged}
+            ></ha-form>
+        `;
+  }
+  /** The configuration with the defaults filled in after its own keys, so an option set later goes to its end. */
+  data(config) {
+    const data = { ...config };
+    for (const [key, value] of Object.entries({ ...DEFAULTS, list_rows: DEFAULT_LIST_ROWS })) {
+      data[key] ?? (data[key] = value);
+    }
+    return data;
+  }
+  valueChanged(event) {
+    const config = { ...event.detail.value };
+    for (const key of ["title", "icon", "list_rows"]) {
+      if (config[key] === "" || config[key] === void 0 || config[key] === null) {
+        delete config[key];
+      }
+    }
+    if (config.list_rows === DEFAULT_LIST_ROWS) {
+      delete config.list_rows;
+    }
+    for (const [key, value] of Object.entries(DEFAULTS)) {
+      if (config[key] === value) {
+        delete config[key];
+      }
+    }
+    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));
+  }
+  text(key) {
+    return translate(this.language(), key);
+  }
+  helper(name) {
+    const key = `editor.${name}_helper`;
+    const helper = translate(this.language(), key);
+    return helper === key ? void 0 : helper;
+  }
+  language() {
+    return this.hass?.locale?.language ?? this.hass?.language ?? browserLanguage();
+  }
+};
+__decorateClass([
+  n4({ attribute: false })
+], BirdsNearbyCardEditor.prototype, "hass", 2);
+__decorateClass([
+  r5()
+], BirdsNearbyCardEditor.prototype, "config", 2);
+if (!customElements.get("birds-nearby-card-editor")) {
+  customElements.define("birds-nearby-card-editor", BirdsNearbyCardEditor);
 }
+
+// src/fade.ts
 var fadeStyles = i`
     .fades {
         --fade-length: min(24px, 25%);
@@ -642,27 +919,46 @@ var fadeStyles = i`
     }
 
     .fade-top {
-        mask-image: linear-gradient(
-            to bottom,
-            #000 var(--fade-top-offset, 0px),
-            transparent var(--fade-top-offset, 0px),
-            #000 calc(var(--fade-top-offset, 0px) + var(--fade-length, 24px))
-        );
+        mask-image:
+            linear-gradient(
+                to bottom,
+                #000 var(--fade-top-offset, 0px),
+                transparent var(--fade-top-offset, 0px),
+                #000 calc(var(--fade-top-offset, 0px) + var(--fade-length, 24px))
+            ),
+            linear-gradient(#000, #000);
     }
 
     .fade-bottom {
-        mask-image: linear-gradient(to top, transparent, #000 var(--fade-length, 24px));
+        mask-image: linear-gradient(to top, transparent, #000 var(--fade-length, 24px)), linear-gradient(#000, #000);
     }
 
     .fade-top.fade-bottom {
-        mask-image: linear-gradient(
-            to bottom,
-            #000 var(--fade-top-offset, 0px),
-            transparent var(--fade-top-offset, 0px),
-            #000 calc(var(--fade-top-offset, 0px) + var(--fade-length, 24px)),
-            #000 calc(100% - var(--fade-length, 24px)),
-            transparent
-        );
+        mask-image:
+            linear-gradient(
+                to bottom,
+                #000 var(--fade-top-offset, 0px),
+                transparent var(--fade-top-offset, 0px),
+                #000 calc(var(--fade-top-offset, 0px) + var(--fade-length, 24px)),
+                #000 calc(100% - var(--fade-length, 24px)),
+                transparent
+            ),
+            linear-gradient(#000, #000);
+    }
+
+    /*
+     * The fade stops short of the part's own scrollbar, which a second layer keeps whole. --look-bar is what the bar
+     * takes, from look.ts, and nothing in a card without it.
+     */
+    .fade-top,
+    .fade-bottom {
+        mask-size:
+            calc(100% - var(--look-bar, 0px)) 100%,
+            var(--look-bar, 0px) 100%;
+        mask-position:
+            0 0,
+            100% 0;
+        mask-repeat: no-repeat;
     }
 
     /* Over the card's own scrollbar style, whatever its selector. */
@@ -744,312 +1040,247 @@ var ScrollFade = class {
   }
 };
 
-// src/localize/languages/en.json
-var en_default = {
-  common: {
-    name: "Birds Nearby",
-    description: "An area's notable sightings, recent species and year list from the Birds Nearby integration",
-    title: "Birds nearby",
-    invalid_configuration: "Choose an area from the Birds Nearby integration",
-    invalid_height: "The height must be a positive number of pixels",
-    invalid_row_step: "Invalid rounding. row_step must be full or half.",
-    invalid_scroll_indicator: "Invalid scroll_indicator. It must be both, fade or scrollbar.",
-    no_area: "The area isn't found. It may have been removed or disabled in the Birds Nearby integration.",
-    not_found: "The sensor isn't found. It may be disabled.",
-    unavailable: "No data from eBird right now"
-  },
-  tabs: {
-    notable: "Notable",
-    recent: "Recent",
-    year_list: "Year list"
-  },
-  empty: {
-    notable: "No notable sightings in the last 30 days",
-    recent: "No sightings in the last {days} days",
-    year_list: "No species on this year's list yet"
-  },
-  row: {
-    present: "present",
-    count_one: "{count} bird",
-    count_other: "{count} birds",
-    notable: "notable",
-    unreviewed: "not reviewed",
-    reports_one: "{count} checklist in 30 days",
-    reports_other: "{count} checklists in 30 days",
-    ebird: "The species on eBird",
-    no_picture: "No picture found"
-  },
-  year: {
-    before_installation: "Before installation",
-    first: "first seen",
-    last_year: "Last year {date}",
-    species_one: "{count} species",
-    species_other: "{count} species"
-  },
-  editor: {
-    device: "Area",
-    title: "Title",
-    row_step: "Rounding in a sections view",
-    row_step_helper: "With automatic row height, the card's height is rounded up to whole rows, or to half rows to save space.",
-    row_step_full: "Whole rows",
-    row_step_half: "Half rows",
-    scroll_indicator: "Scrolling",
-    scroll_indicator_helper: "Shown when the card's height is limited and its content doesn't all fit",
-    scroll_indicator_both: "Faded edge and scrollbar",
-    scroll_indicator_fade: "Faded edge",
-    scroll_indicator_scrollbar: "Scrollbar"
-  }
-};
-
-// src/localize/languages/fi.json
-var fi_default = {
-  common: {
-    name: "Lintuhavainnot",
-    description: "Alueen huomionarvoiset havainnot, viimeaikaiset lajit ja vuosilista Birds Nearby -integraatiosta",
-    title: "Lintuhavainnot",
-    invalid_configuration: "Valitse alue Birds Nearby -integraatiosta",
-    invalid_height: "Korkeuden pit\xE4\xE4 olla positiivinen m\xE4\xE4r\xE4 pikseleit\xE4",
-    invalid_row_step: "Virheellinen py\xF6ristys. Py\xF6ristyksen (row_step) on oltava full tai half.",
-    invalid_scroll_indicator: "Virheellinen scroll_indicator. Sen on oltava both, fade tai scrollbar.",
-    no_area: "Aluetta ei l\xF6ydy. Se on ehk\xE4 poistettu tai poistettu k\xE4yt\xF6st\xE4 Birds Nearby -integraatiossa.",
-    not_found: "Anturia ei l\xF6ydy. Se on ehk\xE4 poistettu k\xE4yt\xF6st\xE4.",
-    unavailable: "eBirdist\xE4 ei saada nyt tietoja"
-  },
-  tabs: {
-    notable: "Huomionarvoiset",
-    recent: "Viimeaikaiset",
-    year_list: "Vuosilista"
-  },
-  empty: {
-    notable: "Ei huomionarvoisia havaintoja 30 p\xE4iv\xE4\xE4n",
-    recent: "Ei havaintoja {days} p\xE4iv\xE4\xE4n",
-    year_list: "T\xE4m\xE4n vuoden listalla ei ole viel\xE4 lajeja"
-  },
-  row: {
-    present: "l\xE4sn\xE4",
-    count_one: "{count} yks.",
-    count_other: "{count} yks.",
-    notable: "huomionarvoinen",
-    unreviewed: "tarkastamaton",
-    reports_one: "{count} havaintoer\xE4 30 p\xE4iv\xE4ss\xE4",
-    reports_other: "{count} havaintoer\xE4\xE4 30 p\xE4iv\xE4ss\xE4",
-    ebird: "Laji eBirdiss\xE4",
-    no_picture: "Kuvaa ei l\xF6ytynyt"
-  },
-  year: {
-    before_installation: "Ennen asennusta",
-    first: "ensimm\xE4inen",
-    last_year: "Viime vuonna {date}",
-    species_one: "{count} laji",
-    species_other: "{count} lajia"
-  },
-  editor: {
-    device: "Alue",
-    title: "Otsikko",
-    row_step: "Py\xF6ristys osioihin jaetussa n\xE4kym\xE4ss\xE4",
-    row_step_helper: "Automaattisella rivikorkeudella kortin korkeus py\xF6ristet\xE4\xE4n yl\xF6sp\xE4in kokonaisiin riveihin, tai tilan s\xE4\xE4st\xE4miseksi puolikkaisiin riveihin.",
-    row_step_full: "Kokonaisiin riveihin",
-    row_step_half: "Puolikkaisiin riveihin",
-    scroll_indicator: "Vieritys",
-    scroll_indicator_helper: "N\xE4kyy, kun kortin korkeus on rajattu eik\xE4 koko sis\xE4lt\xF6 mahdu siihen",
-    scroll_indicator_both: "H\xE4ivytetty reuna ja vierityspalkki",
-    scroll_indicator_fade: "H\xE4ivytetty reuna",
-    scroll_indicator_scrollbar: "Vierityspalkki"
-  }
-};
-
-// src/localize/localize.ts
-var FILES = { "./languages/en.json": en_default, "./languages/fi.json": fi_default };
-var LANGUAGES = Object.fromEntries(
-  Object.entries(FILES).map(([path, table]) => [path.replace(/^.*\/|\.json$/g, "").toLowerCase(), table])
-);
-var LANGUAGE_CODES = Object.keys(LANGUAGES).sort();
-function translate(language, key) {
-  for (const code of languageCodes(language)) {
-    const text = read(LANGUAGES[code], key);
-    if (text !== void 0) {
-      return text;
+// src/look.ts
+var lookHeader = /* @__PURE__ */ (() => i`
+    .look-header {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 32px;
+        min-width: 0;
     }
-  }
-  return read(LANGUAGES.en, key) ?? key;
-}
-function languageCodes(language) {
-  const tag = (language ?? "en").trim().toLowerCase().replace(/_/g, "-");
-  const base = tag.split("-")[0];
-  return tag === base ? [base] : [tag, base];
-}
-function read(table, key) {
-  let value = table;
-  for (const part of key.split(".")) {
-    if (value === null || typeof value !== "object") {
-      return void 0;
+
+    .look-title {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 20px;
+        line-height: 24px;
+        font-weight: 400;
+        color: var(--primary-text-color);
     }
-    value = value[part];
-  }
-  return typeof value === "string" ? value : void 0;
-}
-function browserLanguage() {
-  return document.documentElement.lang || navigator.language || "en";
-}
 
-// src/height.ts
-var HEIGHT_MODES = ["auto", "fixed", "max"];
-var pixels = (value) => value == null || typeof value === "number" && Number.isFinite(value) && value > 0;
-function validHeight(config) {
-  return (config.height_mode == null || HEIGHT_MODES.includes(config.height_mode)) && pixels(config.height) && pixels(config.max_height);
-}
-function heightMode(config) {
-  return config.height_mode ?? (config.height ? "fixed" : config.max_height ? "max" : "auto");
-}
-var ROW_HEIGHT = 56;
-var ROW_GAP = 8;
-function heightStyle(config, layout, minimum = 0) {
-  const rows = config.grid_options ? config.grid_options.rows : config.layout_options?.grid_rows;
-  if (layout === "grid" && typeof rows === "number") {
-    return "height: 100%";
-  }
-  const mode = heightMode(config);
-  if (mode === "fixed" && config.height) {
-    return `height: ${Math.max(config.height, minimum)}px`;
-  }
-  return mode === "max" && config.max_height ? `max-height: ${Math.max(config.max_height, minimum)}px` : "";
-}
-function gridMinRows(minimum) {
-  return Math.max(1, Math.ceil((minimum + ROW_GAP) / (ROW_HEIGHT + ROW_GAP)));
-}
-function heightCardSize(config, content, minimum = 0) {
-  const mode = heightMode(config);
-  if (mode === "fixed" && config.height) {
-    return Math.max(1, Math.round(Math.max(config.height, minimum) / 50));
-  }
-  return mode === "max" && config.max_height ? Math.max(1, Math.min(content, Math.round(Math.max(config.max_height, minimum) / 50))) : content;
-}
+    /* Flex boxes without a line height: an inline icon's line box sits it below the disc's centre. */
+    .look-disc {
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 0;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: color-mix(in srgb, var(--look-state, var(--secondary-text-color)) 16%, transparent);
+        color: var(--look-state, var(--state-icon-color, var(--secondary-text-color)));
+        --mdc-icon-size: 20px;
+    }
 
-// src/rows.ts
-var ROW_STEPS = ["full", "half"];
-var ROW_PX = 64;
-var ROW_GAP_PX = 8;
-function validRowStep(config) {
-  return config.row_step === void 0 || config.row_step === null || ROW_STEPS.includes(config.row_step);
+    .look-disc ha-icon {
+        display: flex;
+    }
+
+    /* The title's 24 px line ends 4 px above the row's end, so this line starts 2 px under it. */
+    .look-sub {
+        flex: none;
+        min-width: 0;
+        margin-top: -2px;
+        font-size: 12px;
+        line-height: 16px;
+        color: var(--secondary-text-color);
+    }
+
+    /* Indented to the title: the disc and the gap. */
+    .look-header:has(.look-disc) + .look-sub {
+        padding-inline-start: 40px;
+    }
+`)();
+var lookScroll = /* @__PURE__ */ (() => i`
+    .look-scroll {
+        overflow-y: auto;
+        scrollbar-gutter: stable;
+        scrollbar-color: auto;
+        margin-inline-end: calc((var(--look-pad, 16px) + var(--look-bar, 0px)) / -2);
+        padding-inline-end: max(0px, (var(--look-pad, 16px) - var(--look-bar, 0px)) / 2);
+    }
+
+    .look-scroll::-webkit-scrollbar {
+        width: 4px;
+    }
+
+    .look-scroll::-webkit-scrollbar-thumb {
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--secondary-text-color) 45%, transparent);
+    }
+
+    .look-scroll::-webkit-scrollbar-thumb:hover {
+        background: var(--secondary-text-color);
+    }
+
+    /* While a fold slides, set by the card on an ancestor, the thumb would change size on every frame. */
+    .look-sliding .look-scroll::-webkit-scrollbar-thumb {
+        background: transparent;
+    }
+
+    @supports not selector(::-webkit-scrollbar) {
+        .look-scroll {
+            scrollbar-width: thin;
+            scrollbar-color: color-mix(in srgb, var(--secondary-text-color) 45%, transparent) transparent;
+        }
+    }
+`)();
+function markBar(host, scroller) {
+  host.style.setProperty("--look-bar", `${scroller ? scroller.offsetWidth - scroller.clientWidth : 0}px`);
 }
-var step = (config) => config.row_step === "half" ? ROW_PX / 2 : ROW_PX;
+function revealIn(scroller, first, last) {
+  const box = scroller.getBoundingClientRect();
+  const down = Math.min(last.getBoundingClientRect().bottom - box.bottom, first.getBoundingClientRect().top - box.top);
+  if (down > 0) {
+    scroller.scrollBy({ top: down, behavior: "smooth" });
+  }
+}
+var lookLine = /* @__PURE__ */ (() => i`
+    .look-line {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 10px;
+        box-sizing: border-box;
+        height: 56px;
+        padding: 12px;
+    }
+
+    .look-line-main {
+        flex: 0 1 auto;
+        min-width: 0;
+        font-size: 16px;
+        line-height: 24px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* Its basis is 0, so the main text has the first claim on the room. The words and the icons lie in one cell, the
+       hidden one keeping its width, so each can be measured whichever is shown. */
+    .look-line-rest {
+        flex: 1 1 0;
+        min-width: 0;
+        display: grid;
+        justify-items: end;
+        font-size: 13px;
+        line-height: 20px;
+        color: var(--secondary-text-color);
+    }
+
+    .look-rest-long,
+    .look-rest-short {
+        grid-area: 1 / 1;
+        max-width: 100%;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .look-rest-short {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        visibility: hidden;
+    }
+
+    .look-fit-icons .look-rest-long,
+    .look-fit-none .look-rest-long {
+        visibility: hidden;
+    }
+
+    .look-fit-icons .look-rest-short {
+        visibility: visible;
+    }
+
+    .look-rest-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        --mdc-icon-size: 16px;
+    }
+
+    .look-rest-item ha-icon {
+        display: flex;
+    }
+
+    /* A part that is only an icon, in the words before the rest. */
+    .look-rest-icon {
+        display: inline-flex;
+        vertical-align: -3px;
+        margin-inline-end: 6px;
+        --mdc-icon-size: 16px;
+    }
+
+    .look-rest-short .look-rest-icon {
+        margin-inline-end: 0;
+    }
+
+    /* Hidden but still laid out, out of the flow at the row's end, so measureLine() can read the room it needs. */
+    .look-line-iconic .look-line-label {
+        position: absolute;
+        inset-inline-end: 0;
+        visibility: hidden;
+        white-space: nowrap;
+        pointer-events: none;
+    }
+`)();
+function lineRest(parts, fit) {
+  const icon = (part) => {
+    const title = part.title ?? part.long ?? "";
+    return b2`<ha-icon
+            class="look-rest-icon ${part.tone ?? ""}"
+            icon=${part.icon ?? ""}
+            title=${title}
+            aria-label=${title}
+        ></ha-icon>`;
+  };
+  const worded = parts.filter((part) => part.long);
+  return b2`<span class="look-line-rest">
+        <span class="look-rest-long" aria-hidden=${fit.rest === "words" ? "false" : "true"}
+            >${parts.filter((part) => !part.long && part.icon).map(icon)}${worded.map(
+    (part, index) => b2`${index ? " \xB7 " : ""}<span class=${part.tone ?? ""} title=${part.title ?? A}>${part.long}</span>`
+  )}</span
+        >
+        <span class="look-rest-short" aria-hidden=${fit.rest === "icons" ? "false" : "true"}>
+            ${parts.filter((part) => part.icon && !part.minor).map(
+    (part) => part.long || part.short !== void 0 ? b2`<span
+                              class="look-rest-item ${part.tone ?? ""}"
+                              title=${part.title ?? part.long ?? ""}
+                              aria-label=${part.title ?? part.long ?? ""}
+                              ><ha-icon icon=${part.icon}></ha-icon>${part.short ?? A}</span
+                          >` : icon(part)
+  )}
+        </span>
+    </span>`;
+}
 var SLACK_PX = 0.01;
-function drawnScale(card) {
-  const layout = Number.parseFloat(getComputedStyle(card).width) || 0;
-  const drawn = card.getBoundingClientRect().width;
-  return layout > 0 && drawn > 0 ? drawn / layout : 1;
-}
-function filledHeight(content, config, limit = Infinity) {
-  return Math.min(Math.max(1, Math.ceil((content - SLACK_PX + ROW_GAP_PX) / step(config))) * step(config) - ROW_GAP_PX, limit);
-}
-function spareRoom(filled, content) {
-  return Math.max(0, Math.floor(filled - content + SLACK_PX));
-}
-function heldSpare(held, content) {
-  const spare = spareRoom(held, content);
-  return spare < ROW_PX ? spare : 0;
-}
-function fillLimit(config, layout, minimum = 0) {
-  const rows = config.grid_options ? config.grid_options.rows : config.layout_options?.grid_rows;
-  if (layout !== "grid" || typeof rows === "number") {
-    return 0;
-  }
-  const mode = heightMode(config);
-  if (mode === "fixed" && config.height) {
-    return 0;
-  }
-  if (mode !== "max" || !config.max_height) {
-    return Infinity;
-  }
-  const down = Math.floor((config.max_height + ROW_GAP_PX) / step(config)) * step(config) - ROW_GAP_PX;
-  return Math.max(down, filledHeight(minimum, config));
-}
-function filledStyle(config, layout, minimum, filled) {
-  const limit = fillLimit(config, layout, minimum);
-  if (!limit) {
-    return heightStyle(config, layout, minimum);
-  }
-  return [limit < Infinity && `max-height: ${limit}px`, filled && `min-height: ${filled}px`].filter(Boolean).join("; ");
-}
-function rowStepSchema(config, text) {
-  if (heightMode(config) === "fixed" && config.height) {
-    return [];
-  }
-  return [
-    {
-      name: "row_step",
-      selector: {
-        select: { mode: "dropdown", options: ROW_STEPS.map((value) => ({ value, label: text(`editor.row_step_${value}`) })) }
-      }
+var LABEL_ROOM_PX = 24;
+function measureLine(root, drawn) {
+  const cut2 = (part) => !!part && part.scrollWidth > part.clientWidth + SLACK_PX;
+  const empty = (part) => !part || !part.textContent?.trim() && !part.childElementCount;
+  const main = root.querySelector(".look-line-main");
+  const text = root.querySelector(".look-line-label");
+  let label = true;
+  if (text && main) {
+    if (drawn.label) {
+      label = !cut2(main);
+    } else {
+      const free = root.querySelector(".look-line-rest")?.clientWidth ?? 0;
+      label = !cut2(main) && free >= text.offsetWidth + LABEL_ROOM_PX;
     }
-  ];
-}
-function rowStepData(config) {
-  return { ...config, row_step: config.row_step ?? "full" };
-}
-function tidyRowStep(config) {
-  const tidied = { ...config };
-  if (tidied.row_step !== "half" || heightMode(tidied) === "fixed" && tidied.height) {
-    delete tidied.row_step;
   }
-  return tidied;
-}
-
-// src/editor.ts
-function schema(config, text) {
-  return [
-    { name: "device", required: true, selector: { device: { filter: { integration: PLATFORM } } } },
-    { name: "title", selector: { text: {} } },
-    ...rowStepSchema(config, text),
-    ...scrollIndicatorSchema(text)
-  ];
-}
-var BirdsNearbyCardEditor = class extends i4 {
-  setConfig(config) {
-    this.config = config;
-  }
-  render() {
-    if (!this.hass || !this.config) {
-      return A;
-    }
-    return b2`
-            <ha-form
-                .hass=${this.hass}
-                .data=${scrollIndicatorData(rowStepData(this.config), DEFAULT_SCROLL_INDICATOR)}
-                .schema=${schema(this.config, (key) => this.text(key))}
-                .computeLabel=${(entry) => this.text(`editor.${entry.name}`)}
-                .computeHelper=${(entry) => this.helper(entry.name)}
-                @value-changed=${this.valueChanged}
-            ></ha-form>
-        `;
-  }
-  valueChanged(event) {
-    const config = tidyScrollIndicator(tidyRowStep(event.detail.value), DEFAULT_SCROLL_INDICATOR);
-    if (!config.title) {
-      delete config.title;
-    }
-    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));
-  }
-  text(key) {
-    return translate(this.language(), key);
-  }
-  helper(name) {
-    const key = `editor.${name}_helper`;
-    const helper = translate(this.language(), key);
-    return helper === key ? void 0 : helper;
-  }
-  language() {
-    return this.hass?.locale?.language ?? this.hass?.language ?? browserLanguage();
-  }
-};
-__decorateClass([
-  n4({ attribute: false })
-], BirdsNearbyCardEditor.prototype, "hass", 2);
-__decorateClass([
-  r5()
-], BirdsNearbyCardEditor.prototype, "config", 2);
-if (!customElements.get("birds-nearby-card-editor")) {
-  customElements.define("birds-nearby-card-editor", BirdsNearbyCardEditor);
+  const long = root.querySelector(".look-rest-long");
+  const short = root.querySelector(".look-rest-short");
+  const rest = empty(long) || !cut2(long) ? "words" : !empty(short) && !cut2(short) ? "icons" : "none";
+  return { rest, label };
 }
 
 // src/sightings.ts
@@ -1087,6 +1318,26 @@ function yearSpecies(species) {
     dated: species.filter((item) => item.first_seen).sort((a3, b3) => b3.first_seen.localeCompare(a3.first_seen)),
     before: species.filter((item) => !item.first_seen)
   };
+}
+function yearMonths(dated) {
+  const months = /* @__PURE__ */ new Map();
+  for (const item of dated) {
+    const key = item.first_seen.slice(0, 7);
+    months.set(key, [...months.get(key) ?? [], item]);
+  }
+  return [...months.entries()].sort(([a3], [b3]) => b3.localeCompare(a3)).map(([key, species]) => ({ key, species }));
+}
+function monthName(key, language) {
+  const [year, month] = key.split("-").map(Number);
+  return new Intl.DateTimeFormat(language, { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(year, month - 1, 1)));
+}
+function newestOf(notable, year) {
+  const sighting = [...notable ?? []].sort((a3, b3) => b3.observed.localeCompare(a3.observed))[0];
+  if (sighting) {
+    return { kind: "notable", sighting };
+  }
+  const species = yearSpecies(year ?? []).dated[0];
+  return species ? { kind: "first", species } : void 0;
 }
 function numberLocale(format) {
   switch (format.number_format) {
@@ -1141,43 +1392,695 @@ function localToday(now = /* @__PURE__ */ new Date()) {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 }
 
+// src/styles.ts
+var cardStyles = i`
+    /* A column, so that held to a height the header and the segments stay put and the list scrolls. */
+    ha-card.full {
+        /* ha-card's own transition covers every property, so a change in the rows filled would animate. */
+        transition: none;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        padding: 16px;
+        overflow: hidden;
+        font-variant-numeric: tabular-nums;
+    }
+
+    ha-card.narrow {
+        padding: 12px;
+        --look-pad: 12px;
+    }
+
+    /* The card slides to its new height with the fold that changes it. */
+    ha-card.look-sliding {
+        transition: min-height var(--ha-animation-duration-normal, 250ms) ease;
+    }
+
+    button {
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        font: inherit;
+        color: inherit;
+        text-align: start;
+        cursor: pointer;
+    }
+
+    .message {
+        font-size: 13px;
+        line-height: 18px;
+        color: var(--secondary-text-color);
+        overflow-wrap: anywhere;
+    }
+
+    .list .message {
+        padding: 8px 0;
+    }
+
+    /*
+     * The rhythm: with the header kept 46 px for the area's name under the title, and 6 px to the segments' 28 and 6 to
+     * the list, the card's parts but its list come to 1 + 16 + 46 + 6 + 28 + 6 + 16 + 1 = 120 px with ha-card's border, a
+     * sections view's two rows less their last gap. A sighting is 64 px, a row and its gap, so a list of whole sightings
+     * ends the card on a row's edge. Under 400 px the padding is 12 on each side, so those two gaps are 8 px more between
+     * them. A theme without a border leaves 2 px over, which the rows filled take up.
+     */
+    .head {
+        flex: none;
+        height: 46px;
+    }
+
+    /* The title has the first claim on the row, and the area's name beside it only what is left. */
+    .head .look-title {
+        flex: 0 1 auto;
+    }
+
+    .area.beside {
+        flex: 1 1 0;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        text-align: end;
+        font-size: 12px;
+        line-height: 16px;
+        color: var(--secondary-text-color);
+    }
+
+    .area.under {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        visibility: hidden;
+    }
+
+    /* Moved under the title where its whole text doesn't fit beside it, as measured. The one beside it stays laid out,
+       hidden, so it is measured whichever is shown. */
+    .head.area-under .area.beside {
+        visibility: hidden;
+    }
+
+    .head.area-under .area.under {
+        visibility: visible;
+    }
+
+    /* The segmented control, as on utility_cost_tracker's card. */
+    .segments {
+        flex: none;
+        display: flex;
+        height: 28px;
+        box-sizing: border-box;
+        border: 1px solid var(--divider-color);
+        border-radius: 14px;
+        overflow: hidden;
+    }
+
+    .head + .segments {
+        margin-top: 6px;
+    }
+
+    ha-card.narrow .head + .segments {
+        margin-top: 10px;
+    }
+
+    .segment {
+        flex: 1 1 0;
+        min-width: 0;
+        display: grid;
+        place-items: center;
+        padding: 0 8px;
+        font-size: 12px;
+        line-height: 16px;
+        color: var(--secondary-text-color);
+    }
+
+    .segment.on {
+        color: var(--primary-color);
+        font-weight: 500;
+        background: color-mix(in srgb, var(--primary-color) 14%, transparent);
+    }
+
+    /* Inside the control, which clips: an outer ring would lose its sides. */
+    .segment:focus-visible {
+        outline: 2px solid var(--primary-color);
+        outline-offset: -2px;
+    }
+
+    /* The name and the icon lie in one cell, so the names are measured whichever is shown. */
+    .segment-long,
+    .segment-short {
+        grid-area: 1 / 1;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .segment-label {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .segment b {
+        flex: none;
+        font-weight: 600;
+        color: var(--primary-text-color);
+    }
+
+    .segment.on b {
+        color: inherit;
+    }
+
+    .segment b.warn {
+        color: var(--warning-color, #ffa600);
+    }
+
+    .segment-short {
+        visibility: hidden;
+        --mdc-icon-size: 16px;
+    }
+
+    .segment-short ha-icon {
+        display: flex;
+    }
+
+    .segments.iconic .segment-long {
+        visibility: hidden;
+    }
+
+    .segments.iconic .segment-short {
+        visibility: visible;
+    }
+
+    /* ---- The list ---- */
+
+    /* It reaches 6 px into the card's padding at its start too, and pads its rows back, so a lit row's rounded start
+       isn't clipped. */
+    .list {
+        flex: 1 1 auto;
+        min-height: 0;
+        margin-top: 6px;
+        margin-inline-start: -6px;
+        padding-inline-start: 6px;
+    }
+
+    ha-card.narrow .list {
+        margin-top: 10px;
+    }
+
+    /* Following its content, the list scrolls past list_rows. Held, it has what the card leaves it. */
+    ha-card.follows .list {
+        max-height: var(--birds-list);
+    }
+
+    /* At 12 px of padding the bar would meet a lit row's end, so everything ends 2 px earlier, as on departures-card. */
+    ha-card.narrow .list {
+        padding-inline-end: 6px;
+    }
+
+    ha-card.narrow .look-header,
+    ha-card.narrow .look-sub,
+    ha-card.narrow .segments {
+        margin-inline-end: 2px;
+    }
+
+    /* The bar starts and ends where the pictures do, 8 px inside the first and last sightings. The year list's first
+       panel has its edge at the list's top, so there the bar is level with it. */
+    .list.sightings::-webkit-scrollbar-track {
+        margin-block: 8px;
+    }
+
+    .sighting {
+        position: relative;
+    }
+
+    /* 64 px whatever it holds, its rule drawn inside it, so a list of sightings keeps the rows' rhythm. */
+    .row {
+        position: relative;
+        z-index: 0;
+        box-sizing: border-box;
+        display: grid;
+        grid-template-columns: 48px minmax(0, 1fr) auto 15px;
+        align-items: center;
+        column-gap: 12px;
+        width: 100%;
+        height: 64px;
+    }
+
+    .sighting + .sighting > .row {
+        box-shadow: inset 0 1px var(--divider-color);
+    }
+
+    /* The lit area: 4 px past the row's content at both ends and 2 px off the rules above and under it. */
+    .row::after {
+        content: "";
+        position: absolute;
+        inset: 2px -4px;
+        z-index: -1;
+        border-radius: 8px;
+    }
+
+    .row:focus-visible {
+        outline: none;
+    }
+
+    .row:focus-visible::after {
+        outline: 2px solid var(--primary-color);
+    }
+
+    .thumbnail {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 48px;
+        height: 48px;
+        border-radius: 6px;
+        object-fit: cover;
+        background: color-mix(in srgb, var(--secondary-text-color) 10%, transparent);
+        color: var(--state-icon-color);
+        --mdc-icon-size: 24px;
+    }
+
+    .thumbnail ha-icon,
+    .mini ha-icon,
+    .line-picture ha-icon {
+        display: flex;
+    }
+
+    .texts {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+
+    /* The name keeps its whole width while it fits, and a badge after it gives way first, a thousand times sooner, down to
+       its mark. Only beside marks does the name itself give way. */
+    .name {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+    }
+
+    .name-text {
+        flex: 0 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 14px;
+        line-height: 20px;
+        font-weight: 500;
+    }
+
+    .name-text::first-letter,
+    .panel-name::first-letter,
+    .look-line-main.species::first-letter {
+        text-transform: uppercase;
+    }
+
+    .minor {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 12px;
+        line-height: 16px;
+        color: var(--secondary-text-color);
+    }
+
+    .scientific {
+        font-style: italic;
+    }
+
+    .side {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        white-space: nowrap;
+    }
+
+    .amount {
+        font-size: 14px;
+        line-height: 20px;
+    }
+
+    .when {
+        font-size: 12px;
+        line-height: 16px;
+        color: var(--secondary-text-color);
+    }
+
+    /* The times go while any text in the rows would be cut short beside them, as measured. */
+    .body.no-time .clock {
+        display: none;
+    }
+
+    /* A pill that shows, its status's colour on a 15 % tint of itself. */
+    .badge {
+        flex: 0 1000 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        box-sizing: border-box;
+        padding: 0 8px;
+        border-radius: 999px;
+        font-size: 12px;
+        line-height: 18px;
+        font-weight: 400;
+        font-style: normal;
+        color: var(--badge);
+        background: color-mix(in srgb, var(--badge) 15%, transparent);
+    }
+
+    .badge.notable {
+        --badge: var(--warning-color, #ffa600);
+    }
+
+    .badge.unreviewed {
+        --badge: var(--secondary-text-color);
+        background: color-mix(in srgb, var(--badge) 12%, transparent);
+    }
+
+    .badge.threatened {
+        flex: none;
+        --badge: var(--error-color, #db4437);
+    }
+
+    .badge-mark {
+        display: none;
+    }
+
+    /* Where its word doesn't fit beside the name, as measured, an 18 px mark with the word as its tooltip. */
+    .badge.mark {
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 18px;
+        height: 18px;
+        padding: 0;
+    }
+
+    .badge.mark .badge-word {
+        display: none;
+    }
+
+    .badge.mark ha-icon.badge-mark {
+        display: flex;
+        --mdc-icon-size: 13px;
+    }
+
+    /* The question mark centred on its capitals, its baseline on a whole pixel, 13 px down the mark's 18. */
+    .badge.mark .badge-mark.letter {
+        display: block;
+        box-sizing: border-box;
+        width: 18px;
+        height: 18px;
+        padding-top: calc(13px - 1cap);
+        text-box: trim-both cap alphabetic;
+        text-align: center;
+        font-weight: 600;
+    }
+
+    /* The chevron's arrow is narrower than its icon, so it stands in a 15 px box that clips. */
+    .chev-end {
+        flex: none;
+        width: 15px;
+        height: 20px;
+        overflow: hidden;
+    }
+
+    .chev-end > .chev {
+        display: flex;
+        width: 20px;
+    }
+
+    .chev {
+        --mdc-icon-size: 20px;
+        color: var(--secondary-text-color);
+        transition: transform var(--ha-animation-duration-normal, 250ms) ease;
+    }
+
+    [aria-expanded="true"] > .chev-end > .chev {
+        transform: rotate(90deg);
+    }
+
+    .fold {
+        display: grid;
+        grid-template-rows: 0fr;
+        min-width: 0;
+        transition: grid-template-rows var(--ha-animation-duration-normal, 250ms) ease;
+    }
+
+    .fold.open {
+        grid-template-rows: 1fr;
+    }
+
+    .fold-in {
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .detail {
+        padding: 2px 0 12px;
+    }
+
+    .picture {
+        display: block;
+        width: 100%;
+        max-height: 240px;
+        object-fit: cover;
+        border-radius: 8px;
+    }
+
+    .credit {
+        margin-top: 4px;
+        font-size: 11px;
+        line-height: 15px;
+        color: var(--secondary-text-color);
+        overflow-wrap: anywhere;
+    }
+
+    .links {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 4px 12px;
+        margin-top: 6px;
+        font-size: 12px;
+        line-height: 16px;
+        color: var(--secondary-text-color);
+    }
+
+    .links a {
+        color: var(--primary-color);
+        text-decoration: none;
+        border-radius: 2px;
+    }
+
+    .links a:focus-visible {
+        outline: 2px solid var(--primary-color);
+        outline-offset: 1px;
+    }
+
+    /* ---- The year list's panels ---- */
+
+    /*
+     * A panel is its 52 px name row, its species at 64 px each and 2 px under them, and panels are 10 px apart, so each
+     * panel adds whole rows, folded or open. The name is 17 px below the panel's top, and 17 px above the first lit row,
+     * which starts 2 px inside its row. A lit row is 4 px from the panel's edges.
+     */
+    /* Its 8 px at the sides are inside the head and the fold, as a fold clips, and a lit row reaches 4 px into them. */
+    .panel {
+        padding-bottom: 2px;
+        border-radius: 10px;
+        background: color-mix(in srgb, var(--secondary-text-color) 6%, transparent);
+    }
+
+    .panel + .panel {
+        margin-top: 10px;
+    }
+
+    .panel-head {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        width: 100%;
+        height: 52px;
+        box-sizing: border-box;
+        padding: 2px 8px 0;
+        border-radius: 8px;
+    }
+
+    .panel-head:focus-visible {
+        outline: 2px solid var(--primary-color);
+        outline-offset: -2px;
+    }
+
+    .panel-name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 14px;
+        line-height: 20px;
+        font-weight: 600;
+    }
+
+    .pill {
+        flex: none;
+        font-size: 12px;
+        line-height: 18px;
+        padding: 0 8px;
+        border-radius: 999px;
+        color: var(--secondary-text-color);
+        background: color-mix(in srgb, var(--secondary-text-color) 12%, transparent);
+    }
+
+    /* A folded month shows the first few of its species beside its name. */
+    .folded {
+        display: flex;
+        min-width: 0;
+        overflow: hidden;
+        margin-inline-start: 2px;
+    }
+
+    .mini {
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 20px;
+        height: 20px;
+        border-radius: 5px;
+        object-fit: cover;
+        background: color-mix(in srgb, var(--secondary-text-color) 16%, var(--card-background-color, #fff));
+        color: var(--state-icon-color);
+        box-shadow: 0 0 0 2px var(--card-background-color, var(--ha-card-background, #fff));
+        --mdc-icon-size: 14px;
+    }
+
+    .mini + .mini {
+        margin-inline-start: -4px;
+    }
+
+    .panel > .fold > .fold-in {
+        padding-inline: 8px;
+    }
+
+    .panel-head > .chev-end {
+        margin-inline-start: auto;
+    }
+
+    /* ---- The line ---- */
+
+    ha-card.line {
+        box-sizing: border-box;
+        height: 56px;
+        overflow: hidden;
+    }
+
+    .look-line-main.quiet {
+        color: var(--secondary-text-color);
+    }
+
+    .line-picture {
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 6px;
+        object-fit: cover;
+        background: color-mix(in srgb, var(--secondary-text-color) 10%, transparent);
+        color: var(--state-icon-color);
+        --mdc-icon-size: 20px;
+    }
+
+    @media (hover: hover) {
+        .row:hover::after {
+            background: color-mix(in srgb, var(--secondary-text-color) 12%, transparent);
+        }
+
+        .row:hover .chev,
+        .panel-head:hover .chev {
+            color: var(--primary-text-color);
+        }
+
+        .segment:not(.on):hover {
+            color: var(--primary-text-color);
+        }
+
+        .links a:hover {
+            text-decoration: underline;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .fold,
+        .chev,
+        ha-card.look-sliding {
+            transition: none;
+        }
+    }
+`;
+
 // src/birds-nearby-card.ts
-var PADDING = 24;
-var STEP = 32;
-var TABS_SIDES = 2 * 16 + 2 * 8;
-var TAB_PADDING = 2 * 4;
-var ROW_SIDES = 2 * 8 + 48 + 2 * 12;
+var NARROW_PX = 400;
 var SLACK_PX2 = 0.01;
-function tabsFit(width, needs) {
-  const room = (width - TABS_SIDES) / 3 - TAB_PADDING;
-  return needs.every((need) => need <= room + SLACK_PX2);
-}
-function sideFits(width, texts, side) {
-  return ROW_SIDES + texts + side <= width + SLACK_PX2;
-}
-function textWidth(element) {
-  if (!element) {
-    return 0;
-  }
-  const range = document.createRange();
-  range.selectNodeContents(element);
-  return range.getBoundingClientRect().width;
-}
-function px(value) {
-  return Number.parseFloat(value) || 0;
+var FOLDED_PICTURES = 5;
+var BEFORE = "before";
+var px = (value) => Number.parseFloat(value ?? "") || 0;
+var cut = (element) => element.scrollWidth > element.clientWidth + SLACK_PX2;
+function slideLeft(part) {
+  return [...part.querySelectorAll(".fold")].reduce((sum, fold) => {
+    const full = fold.classList.contains("open") ? fold.firstElementChild?.scrollHeight ?? 0 : 0;
+    return sum + full - fold.getBoundingClientRect().height;
+  }, 0);
 }
 var BirdsNearbyCard = class extends i4 {
   constructor() {
     super();
-    this.tabsSplit = false;
-    this.splitRows = /* @__PURE__ */ new Set();
-    this.filled = 0;
-    this.spare = 0;
+    this.folds = /* @__PURE__ */ new Map();
+    this.narrow = false;
+    this.lineFit = { rest: "words", label: true };
+    this.sliding = false;
+    /** The sightings opened since the list was chosen, whose details stay drawn so they can slide shut. */
+    this.drawn = /* @__PURE__ */ new Set();
+    /** The year list's panels that have been open, whose species stay drawn so they can slide shut. A shut one has none. */
+    this.panelsDrawn = /* @__PURE__ */ new Set();
     this.resizes = typeof ResizeObserver === "undefined" ? void 0 : new ResizeObserver(() => this.measureSoon());
+    /**
+     * A fold that has slid lets the scrollbar's thumb back, unless another is still sliding. A sighting that opened under
+     * the list's edge is scrolled into view, as little as shows it.
+     */
+    this.slid = (event) => {
+      const target = event.target;
+      if (event.propertyName !== "grid-template-rows" || !target.classList?.contains("fold")) {
+        return;
+      }
+      const list = this.renderRoot.querySelector(".list");
+      const row = target.previousElementSibling;
+      if (list && row && target.classList.contains("open") && row.classList.contains("row")) {
+        revealIn(list, row, target);
+      }
+      const moving = [...this.renderRoot.querySelectorAll(".fold")].some(
+        (fold) => fold !== target && (fold.getAnimations?.().length ?? 0) > 0
+      );
+      if (!moving) {
+        window.clearTimeout(this.slideTimer);
+        this.sliding = false;
+      }
+    };
     new ScrollFade(
       this,
-      () => this.heightStyle() ? this.renderRoot.querySelectorAll("ha-card > .scroll") : [],
-      () => scrollIndicator(this.config ?? {}, DEFAULT_SCROLL_INDICATOR)
+      () => this.renderRoot.querySelectorAll("ha-card > .list"),
+      () => this.config?.hide_scrollbar ? "fade" : "both"
     );
   }
   connectedCallback() {
@@ -1185,46 +2088,77 @@ var BirdsNearbyCard = class extends i4 {
     if (this.hasUpdated) {
       this.requestUpdate();
     }
+    void document.fonts?.ready.then(() => this.measureSoon());
   }
   disconnectedCallback() {
     super.disconnectedCallback();
+    window.clearTimeout(this.slideTimer);
+    this.sliding = false;
     this.resizes?.disconnect();
+    this.observed = void 0;
     cancelAnimationFrame(this.frame ?? 0);
   }
   static getConfigElement() {
     return document.createElement("birds-nearby-card-editor");
   }
-  /** Offers the first area there is when the card is added from the picker, held to a height so a busy area's list scrolls. */
+  /** Offers the first area there is when the card is added from the picker. */
   static getStubConfig(hass) {
-    return { device: hass ? areaDevices(hass)[0] ?? "" : "", max_height: STUB_MAX_HEIGHT };
+    return { device: hass ? areaDevices(hass)[0] ?? "" : "" };
   }
   setConfig(config) {
+    const language = browserLanguage();
     if (!config || typeof config.device !== "string" || !config.device) {
-      throw new Error(translate(browserLanguage(), "common.invalid_configuration"));
+      throw new Error(translate(language, "common.invalid_configuration"));
     }
-    if (!validHeight(config)) {
-      throw new Error(translate(browserLanguage(), "common.invalid_height"));
+    const removed = removedOptions(config);
+    if (removed.length > 0) {
+      throw new Error(translate(language, "common.removed_options").replace("{options}", removed.join(", ")));
     }
-    if (!validRowStep(config)) {
-      throw new Error(translate(browserLanguage(), "common.invalid_row_step"));
+    const badTypes = config.layout != null && !LAYOUTS.includes(config.layout) || config.title != null && typeof config.title !== "string" || config.icon != null && typeof config.icon !== "string" || config.hide_scrollbar != null && typeof config.hide_scrollbar !== "boolean" || config.open_latest_month != null && typeof config.open_latest_month !== "boolean";
+    if (badTypes) {
+      throw new Error(translate(language, "common.invalid_option"));
     }
-    if (!validScrollIndicator(config)) {
-      throw new Error(translate(browserLanguage(), "common.invalid_scroll_indicator"));
+    if (!validRows(config, LIST_MIN_ROWS)) {
+      throw new Error(translate(language, "common.invalid_rows").replace("{min}", String(LIST_MIN_ROWS)));
+    }
+    if (!validHeight(config, LIST_MIN_ROWS)) {
+      throw new Error(translate(language, "common.invalid_height").replace("{min}", String(rowsHeight(LIST_MIN_ROWS))));
+    }
+    if (!validListRows(config)) {
+      throw new Error(translate(language, "common.invalid_list_rows"));
     }
     if (this.config && this.config.device !== config.device) {
       this.open = void 0;
+      this.drawn = /* @__PURE__ */ new Set();
+      this.folds = /* @__PURE__ */ new Map();
+      this.panelsDrawn = /* @__PURE__ */ new Set();
     }
-    this.config = config;
+    if (this.config && this.config.open_latest_month !== config.open_latest_month) {
+      this.folds = /* @__PURE__ */ new Map();
+      this.panelsDrawn = /* @__PURE__ */ new Set();
+    }
+    this.config = { ...config };
+  }
+  isLine() {
+    return this.config?.layout === "line";
+  }
+  /** The configuration with the card's own default for the list's greatest height. */
+  sized() {
+    return this.config ? { ...this.config, list_rows: this.config.list_rows ?? DEFAULT_LIST_ROWS } : {};
   }
   getCardSize() {
-    return heightCardSize(this.config ?? {}, 10, this.minimumHeight());
+    return this.isLine() ? 1 : cardSize(this.sized());
   }
   /**
-   * In a sections view the card takes a whole section by default and is never narrower than three quarters of one, as
-   * on a phone's half a section a species' name would have room for a syllable or two beside its picture.
+   * A whole section by default. The full card is never narrower than three quarters of one, as on a phone's half a
+   * section a species' name would have room for a syllable or two beside its picture. The line is one row.
    */
   getGridOptions() {
-    return { columns: 12, min_columns: 9, rows: "auto", min_rows: gridMinRows(this.minimumHeight()) };
+    if (this.isLine()) {
+      return { columns: 12, min_columns: 6, rows: 1, min_rows: 1, max_rows: 1 };
+    }
+    const rows = gridRows(this.config ?? {});
+    return { columns: 12, min_columns: 9, min_rows: LIST_MIN_ROWS, ...rows === void 0 ? {} : { rows } };
   }
   shouldUpdate(changed) {
     const previous = changed.get("hass");
@@ -1243,120 +2177,189 @@ var BirdsNearbyCard = class extends i4 {
     }
     this.drawnOn = localToday();
     const sensors = areaSensors(this.hass, this.config.device);
-    if (!this.hass.devices?.[this.config.device] || !Object.keys(sensors).length) {
-      return b2`<ha-card class=${this.heightStyle() ? "held" : ""} style=${this.cardStyle()} lang=${this.textLanguage()}>
+    const found = Boolean(this.hass.devices?.[this.config.device]) && Object.keys(sensors).length > 0;
+    if (this.isLine()) {
+      return this.line(this.hass, found ? sensors : void 0);
+    }
+    const held = heightStyle(this.config, this.layout) !== "";
+    const classes = ["full", held ? "held" : "follows", this.narrow && "narrow", this.sliding && "look-sliding"].filter(Boolean).join(" ");
+    const style = heightStyle(this.config, this.layout) || `--birds-list: ${listHeight(this.sized())}px`;
+    if (!found) {
+      return b2`<ha-card class=${classes} style=${style} lang=${this.textLanguage()}>
                 <div class="message">${this.text("common.no_area")}</div>
             </ha-card>`;
     }
-    const notable = listOf(this.hass, sensors.notable, "sightings");
-    const recent = listOf(this.hass, sensors.recent, "species");
-    const tab = this.tab ?? ((countOf(this.hass, sensors.notable) ?? 0) > 0 ? "notable" : "recent");
-    const title = this.config.title || this.text("common.title");
-    const area = this.areaName();
-    return b2`
-            <ha-card class=${this.heightStyle() ? "held" : ""} style=${this.cardStyle()} lang=${this.textLanguage()}>
-                <div class="header">
-                    <span class="title" title=${title}>${title}</span>
-                    <span class="area" title=${area}>${area}</span>
-                </div>
-                <div class="tabs ${this.tabsSplit ? "split" : ""}" role="tablist">
-                    ${SENSORS.map((key) => this.tabButton(this.hass, key, sensors[key], tab))}
-                </div>
-                <div class="scroll" role="tabpanel">${this.list(this.hass, tab, sensors, notable, recent)}</div>
-            </ha-card>
-        `;
+    const tab = this.chosen(this.hass, sensors);
+    return b2`<ha-card class=${classes} style=${style} lang=${this.textLanguage()} @transitionend=${this.slid}>
+            ${this.header()} ${this.segments(this.hass, sensors, tab)}
+            <div class="list look-scroll ${tab === "year_list" ? "" : "sightings"}" role="tabpanel">
+                <div class="body">${this.list(this.hass, tab, sensors)}</div>
+            </div>
+        </ha-card>`;
   }
   updated() {
-    const card = this.renderRoot.querySelector("ha-card");
-    if (card && this.isConnected) {
-      this.resizes?.observe(card);
-      this.measureSoon();
+    const card = this.renderRoot.querySelector("ha-card") ?? void 0;
+    if (card !== this.observed) {
+      if (this.observed) this.resizes?.unobserve(this.observed);
+      if (card) this.resizes?.observe(card);
+      this.observed = card;
     }
+    this.fit();
+    this.measureSoon();
   }
-  tabButton(hass, key, entityId, chosen) {
-    const count = countOf(hass, entityId);
-    return b2`
-            <button
-                class="tab ${key} ${key === chosen ? "on" : ""}"
-                role="tab"
-                aria-selected=${key === chosen ? "true" : "false"}
-                @click=${() => this.choose(key)}
-            >
-                <span class="count">${count === null ? "\u2013" : formatNumber(count, this.numberFormat())}</span>
-                <span class="label" title=${this.text(`tabs.${key}`)}>${this.text(`tabs.${key}`)}</span>
-            </button>
-        `;
+  /** The list shown: the one chosen by hand, else the notable sightings while there are any, else the recent ones. */
+  chosen(hass, sensors) {
+    return this.tab ?? ((countOf(hass, sensors.notable) ?? 0) > 0 ? "notable" : "recent");
+  }
+  // ---- The header and the segments ----
+  /** The card's title, or none for a title of only spaces. */
+  titleText() {
+    return (this.config?.title ?? this.text("common.title")).trim();
+  }
+  /**
+   * The header with the area's name at its right, or on a line of its own under the title when it doesn't fit beside
+   * it. Both are always laid out, the one not shown hidden, so the header's height never changes and the name beside the
+   * title can be measured either way. With no title and no icon there is no header.
+   */
+  header() {
+    const title = this.titleText();
+    const icon = this.config?.icon;
+    if (!title && !icon) {
+      return A;
+    }
+    const area = this.areaName();
+    return b2`<div class="head">
+            <div class="look-header">
+                ${icon ? b2`<span class="look-disc"><ha-icon icon=${icon}></ha-icon></span>` : A}
+                <div class="look-title" title=${title}>${title}</div>
+                <span class="area beside" title=${area}>${area}</span>
+            </div>
+            <div class="look-sub area under" title=${area}>${area}</div>
+        </div>`;
+  }
+  /**
+   * The segmented control that chooses the list, each segment its name and its count, or its icon and its count while
+   * any name doesn't fit whole. Both are laid out in one cell, so each can be measured whichever is shown.
+   */
+  segments(hass, sensors, chosen) {
+    return b2`<div class="segments" role="tablist">
+            ${SENSORS.map((key) => {
+      const count = countOf(hass, sensors[key]);
+      const shown = count === null ? "\u2013" : formatNumber(count, this.numberFormat());
+      const label = this.text(`tabs.${key}`);
+      const tone = key === "notable" && (count ?? 0) > 0 ? "warn" : "";
+      const on = key === chosen;
+      return b2`<button
+                    class="segment ${key} ${on ? "on" : ""}"
+                    role="tab"
+                    aria-selected=${on ? "true" : "false"}
+                    aria-label=${`${label} ${shown}`}
+                    title=${label}
+                    @click=${() => this.choose(key)}
+                >
+                    <span class="segment-long"><span class="segment-label">${label}</span><b class=${tone}>${shown}</b></span>
+                    <span class="segment-short"><ha-icon icon=${SENSOR_ICONS[key]}></ha-icon><b class=${tone}>${shown}</b></span>
+                </button>`;
+    })}
+        </div>`;
   }
   choose(key) {
     this.tab = key;
     this.open = void 0;
-    this.renderRoot.querySelector(".scroll")?.scrollTo({ top: 0 });
+    this.drawn = /* @__PURE__ */ new Set();
+    this.renderRoot.querySelector(".list")?.scrollTo({ top: 0 });
   }
-  list(hass, tab, sensors, notable, recent) {
+  // ---- The lists ----
+  list(hass, tab, sensors) {
     if (!sensors[tab]) {
-      return this.empty(this.text("common.not_found"));
+      return this.message(this.text("common.not_found"));
     }
     if (tab === "year_list") {
       const species = listOf(hass, sensors.year_list, "species");
       if (!species) {
-        return this.empty(this.text("common.unavailable"));
+        return this.message(this.text("common.unavailable"));
       }
-      return species.length ? this.yearList(species) : this.empty(this.text("empty.year_list"));
+      return species.length ? this.yearList(species) : this.message(this.text("empty.year_list"));
     }
-    const sightings = tab === "notable" ? notable : recent;
+    const notable = listOf(hass, sensors.notable, "sightings");
+    const sightings = tab === "notable" ? notable : listOf(hass, sensors.recent, "species");
     if (!sightings) {
-      return this.empty(this.text("common.unavailable"));
+      return this.message(this.text("common.unavailable"));
     }
     if (!sightings.length) {
-      const days = hass.states[sensors.recent ?? ""]?.attributes.days;
-      return this.empty(this.text(`empty.${tab}`).replace("{days}", String(days ?? 7)));
+      if (tab === "notable") {
+        return this.message(this.text("empty.notable"));
+      }
+      const days = Number(hass.states[sensors.recent ?? ""]?.attributes.days ?? 7);
+      return this.message(this.text(days === 1 ? "empty.recent_one" : "empty.recent_other").replace("{days}", String(days)));
     }
     const notableSpecies = new Set((notable ?? []).map((sighting) => sighting.species_code));
-    return b2`${sightings.map((sighting) => this.row(tab, sighting, tab === "recent" && notableSpecies.has(sighting.species_code)))}`;
+    return b2`${sightings.map((sighting) => this.sighting(tab, sighting, tab === "recent" && notableSpecies.has(sighting.species_code)))}`;
   }
-  empty(message) {
-    return b2`<div class="empty">${message}</div>`;
+  message(text) {
+    return b2`<div class="message">${text}</div>`;
   }
-  row(tab, sighting, notable) {
+  toggle(key) {
+    const opening = this.open !== key;
+    this.open = opening ? key : void 0;
+    if (opening) {
+      this.drawn.add(key);
+    }
+    this.startSliding();
+  }
+  /** A sighting's row and its fold, which the row opens and shuts. */
+  sighting(tab, sighting, notable) {
     const key = `${tab}:${sighting.species_code}`;
-    const opened = this.open === key;
     const place = placeOf(sighting, this.numberFormat());
     const amount = this.amount(sighting.count);
-    const when = this.when(sighting.observed);
-    return b2`
-            <div class="sighting ${opened ? "opened" : ""}">
-                <button
-                    class="row ${this.splitRows.has(key) ? "split" : ""}"
-                    data-key=${key}
-                    aria-expanded=${opened ? "true" : "false"}
-                    @click=${() => this.open = opened ? void 0 : key}
+    const day = formatDay(sighting.observed, this.language(), localToday());
+    const clock = formatClock(sighting.observed, this.language());
+    const when = [day, clock].filter(Boolean).join(" ");
+    return this.foldingRow(
+      key,
+      sighting,
+      b2`<span class="name"
+                    ><span class="name-text" title=${sighting.name}>${sighting.name}</span>${this.badges(sighting, notable)}</span
                 >
-                    ${this.thumbnail(sighting.picture)}
-                    <span class="main">
-                        <span class="name" title=${sighting.name}>${sighting.name}${this.badges(sighting, notable)}</span>
-                        <span class="scientific" title=${sighting.scientific_name}>${sighting.scientific_name}</span>
-                        <span class="place" title=${place}>${place}</span>
-                    </span>
-                    <span class="side">
-                        <span class="amount" title=${amount}>${amount}</span>
-                        <span class="when" title=${when}>${when}</span>
-                    </span>
-                </button>
-                ${opened ? this.detail(sighting) : A}
+                <span class="minor scientific" title=${sighting.scientific_name}>${sighting.scientific_name}</span>
+                <span class="minor place" title=${place}>${place}</span>`,
+      b2`<span class="side">
+                <span class="amount" title=${amount}>${amount}</span>
+                <span class="when" title=${when}>${day}${clock ? b2`<span class="clock"> ${clock}</span>` : A}</span>
+            </span>`,
+      sighting.reports
+    );
+  }
+  /** A row that opens to its species' picture, with the texts and the side given, and its fold under it. */
+  foldingRow(key, species, texts, side, reports) {
+    const open = this.open === key;
+    return b2`<div class="sighting">
+            <button class="row" data-key=${key} aria-expanded=${open ? "true" : "false"} @click=${() => this.toggle(key)}>
+                ${this.thumbnail(species.picture)}
+                <span class="texts">${texts}</span>
+                ${side}
+                <span class="chev-end"><ha-icon class="chev" icon="mdi:chevron-right"></ha-icon></span>
+            </button>
+            <div class="fold ${open ? "open" : ""}" ?inert=${!open}>
+                <div class="fold-in">${open || this.drawn.has(key) ? this.detail(species, reports) : A}</div>
             </div>
-        `;
+        </div>`;
   }
-  thumbnail(picture) {
-    return picture ? b2`<img class="thumbnail" src=${picture} alt="" loading="lazy" />` : b2`<span class="thumbnail none"><ha-icon icon="mdi:bird"></ha-icon></span>`;
+  thumbnail(picture, kind = "thumbnail") {
+    return picture ? b2`<img class=${kind} src=${picture} alt="" loading="lazy" />` : b2`<span class="${kind} none"><ha-icon icon="mdi:bird"></ha-icon></span>`;
   }
-  /** Each after a space, so a screen reader doesn't read a badge into the name. */
+  /**
+   * Each after the name, a pill of its status's colour, or where its word doesn't fit a mark with its word as the
+   * tooltip. A threatened species' category is short enough to stay as it is.
+   */
   badges(sighting, notable) {
-    const badges = [
-      notable ? b2`<span class="badge notable">${this.text("row.notable")}</span>` : void 0,
-      sighting.reviewed === false ? b2`<span class="badge unreviewed">${this.text("row.unreviewed")}</span>` : void 0,
-      threatened(sighting) ? b2`<span class="badge threatened">${sighting.iucn_status}</span>` : void 0
-    ];
-    return b2`${badges.filter(Boolean).map((badge) => b2` ${badge}`)}`;
+    const notableWord = this.text("row.notable");
+    const unreviewedWord = this.text("row.unreviewed");
+    return b2`${notable ? b2` <span class="badge notable" title=${notableWord}
+                      ><span class="badge-word">${notableWord}</span><ha-icon class="badge-mark" icon="mdi:star"></ha-icon
+                  ></span>` : A}${sighting.reviewed === false ? b2` <span class="badge unreviewed" title=${unreviewedWord}
+                      ><span class="badge-word">${unreviewedWord}</span><span class="badge-mark letter">?</span></span
+                  >` : A}${threatened(sighting) ? b2` <span class="badge threatened">${sighting.iucn_status}</span>` : A}`;
   }
   amount(count) {
     if (count === null) {
@@ -1364,197 +2367,229 @@ var BirdsNearbyCard = class extends i4 {
     }
     return this.text(count === 1 ? "row.count_one" : "row.count_other").replace("{count}", formatNumber(count, this.numberFormat()));
   }
-  /**
-   * The day and the time. eBird's times are the area's own and the card knows no zone for the area, so it never says
-   * today or yesterday, which would be the viewer's.
-   */
-  when(observed) {
-    const language = this.language();
-    return [formatDay(observed, language, localToday()), formatClock(observed, language)].filter(Boolean).join(" ");
-  }
-  /** A species' picture at full width with its credit, and its page on eBird, for a sighting or a species of the year list. */
-  detail(sighting) {
-    const reports = sighting.reports;
-    return b2`
-            <div class="detail">
-                ${sighting.picture ? b2`<img class="picture" src=${sighting.picture} alt=${sighting.name} />
-                              ${sighting.picture_credit ? b2`<div class="credit">${sighting.picture_credit}</div>` : A}` : b2`<div class="credit">${this.text("row.no_picture")}</div>`}
-                <div class="links">
-                    ${reports ? b2`<span
-                                  >${this.text(reports === 1 ? "row.reports_one" : "row.reports_other").replace(
+  /** A species' picture at full width with its credit, and its page on eBird. */
+  detail(species, reports) {
+    return b2`<div class="detail">
+            ${species.picture ? b2`<img class="picture" src=${species.picture} alt=${species.name} />
+                          ${species.picture_credit ? b2`<div class="credit">${species.picture_credit}</div>` : A}` : b2`<div class="credit">${this.text("row.no_picture")}</div>`}
+            <div class="links">
+                ${reports ? b2`<span
+                              >${this.text(reports === 1 ? "row.reports_one" : "row.reports_other").replace(
       "{count}",
       formatNumber(reports, this.numberFormat())
     )}</span
-                              >` : A}
-                    <a href=${sighting.url} target="_blank" rel="noopener noreferrer">${this.text("row.ebird")}</a>
-                </div>
+                          >` : b2`<span></span>`}
+                <a href=${species.url} target="_blank" rel="noopener noreferrer">${this.text("row.ebird")}</a>
             </div>
-        `;
+        </div>`;
   }
-  /** The species as the sightings are, the day each was first seen beside it, and those seen before installation apart. */
+  /** The year list as panels: a month for each month a species was first seen, the newest first, then those from before. */
   yearList(species) {
     const { dated, before } = yearSpecies(species);
-    const count = this.text(before.length === 1 ? "year.species_one" : "year.species_other").replace(
-      "{count}",
-      formatNumber(before.length, this.numberFormat())
-    );
-    const heading = `${this.text("year.before_installation")} \xB7 ${count}`;
-    return b2`
-            ${dated.map((item) => this.yearRow(item))}
-            ${before.length ? b2`<div class="before" title=${heading}>${heading}</div>` : A}
-            ${before.map((item) => this.yearRow(item))}
-        `;
+    const months = yearMonths(dated);
+    const language = this.language();
+    return b2`${months.map(
+      (month, index) => this.panel(month.key, monthName(month.key, language), month.species, index === 0 && this.config?.open_latest_month !== false)
+    )}${before.length ? this.panel(BEFORE, this.text("year.before_installation"), before, false) : A}`;
+  }
+  panelOpen(key, opens) {
+    return this.folds.get(key) ?? opens;
+  }
+  /** A panel with its name and count, and a fold of its species, which its name opens and shuts. */
+  panel(key, name, species, opens) {
+    const open = this.panelOpen(key, opens);
+    if (open) {
+      this.panelsDrawn.add(key);
+    }
+    return b2`<div class="panel">
+            <button
+                class="panel-head"
+                aria-expanded=${open ? "true" : "false"}
+                @click=${() => {
+      this.folds = new Map(this.folds).set(key, !open);
+      this.startSliding();
+    }}
+            >
+                <span class="panel-name">${name}</span>
+                <span class="pill">${formatNumber(species.length, this.numberFormat())}</span>
+                ${open ? A : b2`<span class="folded"
+                              >${species.slice(0, FOLDED_PICTURES).map((item) => this.thumbnail(item.picture, "mini"))}</span
+                          >`}
+                <span class="chev-end"><ha-icon class="chev" icon="mdi:chevron-right"></ha-icon></span>
+            </button>
+            <div class="fold ${open ? "open" : ""}" ?inert=${!open}>
+                <div class="fold-in">${this.panelsDrawn.has(key) ? species.map((item) => this.yearRow(item)) : A}</div>
+            </div>
+        </div>`;
   }
   yearRow(item) {
     const language = this.language();
     const today = localToday();
-    const key = `year_list:${item.species_code}`;
     const lastYear = item.last_year ? this.text("year.last_year").replace("{date}", formatDay(item.last_year, language, today)) : "";
     const first = item.first_seen ? formatDay(item.first_seen, language, today) : "";
-    const opened = this.open === key;
-    return b2`
-            <div class="sighting ${opened ? "opened" : ""}">
-                <button
-                    class="row year ${this.splitRows.has(key) ? "split" : ""}"
-                    data-key=${key}
-                    aria-expanded=${opened ? "true" : "false"}
-                    @click=${() => this.open = opened ? void 0 : key}
-                >
-                    ${this.thumbnail(item.picture)}
-                    <span class="main">
-                        <span class="name" title=${item.name}>${item.name}</span>
-                        ${item.scientific_name ? b2`<span class="scientific" title=${item.scientific_name}>${item.scientific_name}</span>` : A}
-                        ${lastYear ? b2`<span class="place" title=${lastYear}>${lastYear}</span>` : A}
-                    </span>
-                    ${first ? b2`<span class="side">
-                                  <span class="amount" title=${first}>${first}</span>
-                                  <span class="when" title=${this.text("year.first")}>${this.text("year.first")}</span>
-                              </span>` : A}
-                </button>
-                ${opened ? this.detail({ ...item, url: `https://ebird.org/species/${item.species_code}` }) : A}
-            </div>
-        `;
+    return this.foldingRow(
+      `year_list:${item.species_code}`,
+      { ...item, url: `https://ebird.org/species/${item.species_code}` },
+      b2`<span class="name"><span class="name-text" title=${item.name}>${item.name}</span></span>
+                ${item.scientific_name ? b2`<span class="minor scientific" title=${item.scientific_name}>${item.scientific_name}</span>` : A}
+                ${lastYear ? b2`<span class="minor place" title=${lastYear}>${lastYear}</span>` : A}`,
+      // An empty side too, so the chevron stays in its column.
+      b2`<span class="side">${first ? b2`<span class="amount" title=${first}>${first}</span>` : A}</span>`
+    );
   }
+  // ---- Folding ----
+  startSliding() {
+    this.sliding = true;
+    window.clearTimeout(this.slideTimer);
+    this.slideTimer = window.setTimeout(() => this.sliding = false, 1e3);
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      void this.updateComplete.then(() => {
+        window.clearTimeout(this.slideTimer);
+        this.sliding = false;
+      });
+    }
+  }
+  // ---- The line ----
+  /**
+   * One row: the newest notable sighting by name, else the species most lately first seen this year, with what it is,
+   * its date and its picture at the right. The disc is in the warning colour while there are notable sightings.
+   */
+  line(hass, sensors) {
+    const icon = this.config?.icon || "mdi:bird";
+    const notableCount = sensors ? countOf(hass, sensors.notable) ?? 0 : 0;
+    const disc = b2`<span class="look-disc" style=${notableCount > 0 ? "--look-state: var(--warning-color, #ffa600)" : ""}
+            ><ha-icon icon=${icon}></ha-icon
+        ></span>`;
+    const card = (main, rest = A, tone = "") => b2`<ha-card class="line" lang=${this.textLanguage()}>
+                <div class="look-line look-fit-${this.lineFit.rest}">
+                    ${disc}<span class="look-line-main ${tone}" title=${main}>${main}</span>${rest}
+                </div>
+            </ha-card>`;
+    if (!sensors) {
+      return card(this.text("common.no_area"), A, "quiet");
+    }
+    const notable = listOf(hass, sensors.notable, "sightings");
+    const year = listOf(hass, sensors.year_list, "species");
+    if (!notable && !year) {
+      return card(this.text("common.unavailable"), A, "quiet");
+    }
+    const newest = newestOf(notable, year);
+    if (!newest) {
+      return card(this.text("empty.year_list"), A, "quiet");
+    }
+    const today = localToday();
+    const language = this.language();
+    const [species, what, date] = newest.kind === "notable" ? [newest.sighting, this.text("row.notable"), formatDay(newest.sighting.observed, language, today)] : [newest.species, this.text("line.first_of_year"), formatDay(newest.species.first_seen, language, today)];
+    return card(
+      species.name,
+      b2`${lineRest([{ long: what, short: date, icon: newest.kind === "notable" ? "mdi:star" : "mdi:calendar-star" }, { long: date }], this.lineFit)}
+            ${this.thumbnail(species.picture, "line-picture")}`,
+      "species"
+    );
+  }
+  // ---- Measuring ----
+  /** Measured after every render and every change in the card's size, on the next frame and once however often it is asked. */
+  measureSoon() {
+    cancelAnimationFrame(this.frame ?? 0);
+    this.frame = requestAnimationFrame(() => {
+      const card = this.renderRoot.querySelector("ha-card");
+      const width = card?.offsetWidth ?? 0;
+      if (!card || width === 0) {
+        return;
+      }
+      if (!this.isLine() && width < NARROW_PX !== this.narrow) {
+        this.narrow = !this.narrow;
+        return;
+      }
+      this.fit();
+      if (!this.isLine()) {
+        markBar(this, card.querySelector(".look-scroll"));
+        this.fillRows(card);
+      }
+    });
+  }
+  /**
+   * Everything that gives way where it doesn't fit, each measured laid out as it would be with room enough, so whether it
+   * fits never depends on the last measure: the area's name beside the title, the segments' names, the rows' times and
+   * their badges' words, and the line's words after its species.
+   */
+  fit() {
+    const root = this.renderRoot;
+    const head = root.querySelector(".head");
+    const beside = head?.querySelector(".area.beside");
+    if (head && beside) {
+      head.classList.toggle("area-under", cut(beside));
+    }
+    const segments = root.querySelector(".segments");
+    if (segments) {
+      segments.classList.toggle("iconic", [...segments.querySelectorAll(".segment-label")].some(cut));
+    }
+    this.fitRows();
+    const line = root.querySelector(".look-line");
+    if (line) {
+      const fit = measureLine(line, this.lineFit);
+      if (fit.rest !== this.lineFit.rest) {
+        this.lineFit = fit;
+      }
+    }
+  }
+  /**
+   * A badge whose word doesn't fit beside the name is a mark, the name having the first claim. The times go from every
+   * date while any text in the rows would be cut short beside them with the badges that would then be marks, decided
+   * once for the list so the dates line up. The badges are then measured again in the room the times left.
+   */
+  fitRows() {
+    const body = this.renderRoot.querySelector(".list > .body");
+    if (!body) {
+      return;
+    }
+    const badges = [...body.querySelectorAll(".badge:not(.threatened)")];
+    const mark = () => {
+      badges.forEach((badge) => badge.classList.remove("mark"));
+      badges.filter(cut).forEach((badge) => badge.classList.add("mark"));
+    };
+    body.classList.remove("no-time");
+    mark();
+    const texts = body.querySelectorAll(".sighting > .row .name-text, .sighting > .row .minor");
+    if (body.querySelector(".clock") && [...texts].some(cut)) {
+      body.classList.add("no-time");
+      mark();
+    }
+  }
+  /**
+   * Following its content in a sections view, the card ends on a whole row, so the cards under it stay on the rows. What
+   * that leaves over goes to a list that scrolls, and otherwise is under the list. The height is the one the card comes
+   * to once its folds have slid, so the card slides there with them rather than a row at a time.
+   */
+  fillRows(card) {
+    const list = card.querySelector(":scope > .list");
+    if (this.layout !== "grid" || heightStyle(this.config ?? {}, this.layout) !== "") {
+      card.style.minHeight = "";
+      list?.style.removeProperty("max-height");
+      return;
+    }
+    const box = card.getBoundingClientRect();
+    const style = getComputedStyle(card);
+    const foot = px(style.paddingBottom) + px(style.borderBottomWidth);
+    if (!list) {
+      const end = card.lastElementChild?.getBoundingClientRect().bottom ?? box.top;
+      card.style.minHeight = `${wholeRows(end - box.top + foot - SLACK_PX2)}px`;
+      return;
+    }
+    const listBox = list.getBoundingClientRect();
+    const tall = (list.scrollHeight > list.clientHeight ? list.scrollHeight : listBox.height) + slideLeft(list);
+    const fill = filledHeights(listBox.top - box.top + foot, tall, listHeight(this.sized()));
+    card.style.minHeight = `${fill.card}px`;
+    if (fill.list === void 0) {
+      list.style.removeProperty("max-height");
+    } else {
+      list.style.maxHeight = `${fill.list}px`;
+    }
+  }
+  // ---- Texts ----
   areaName() {
     const device = this.hass?.devices?.[this.config?.device ?? ""];
     return device?.name_by_user || device?.name || "";
-  }
-  heightStyle() {
-    return heightStyle(this.config ?? {}, this.layout, this.minimumHeight());
-  }
-  /**
-   * The lowest the card is held to, in pixels: its header, the tabs one to a row and a sighting with its count and time
-   * under its texts, as on the narrowest card either may be split. Four rows.
-   */
-  minimumHeight() {
-    return PADDING + STEP + 3 * STEP + 3 * STEP;
-  }
-  /** The card's inline style: the height it is held to, or the rows it fills up to any limit, with their spare room. */
-  cardStyle() {
-    const style = filledStyle(this.config ?? {}, this.layout, this.minimumHeight(), this.filled);
-    return this.spare ? [style, `--spare: ${this.spare}px`].filter(Boolean).join("; ") : style;
-  }
-  measureSoon() {
-    cancelAnimationFrame(this.frame ?? 0);
-    this.frame = requestAnimationFrame(() => this.measure());
-  }
-  measure() {
-    const card = this.renderRoot.querySelector("ha-card");
-    if (!card || !card.clientWidth) {
-      return;
-    }
-    const scale = drawnScale(card);
-    if (this.measureSplits(card, scale)) {
-      this.fillRows(card, scale);
-    }
-  }
-  /**
-   * Splits only what doesn't fit: the tabs go one to a row when a count or a label wouldn't fit its third whole, and a
-   * sighting's count and time go under its texts when they wouldn't fit beside them, each text whole on one line.
-   * Wrapped texts are measured on one line, each row held to its drawn height meanwhile, so nothing moves. The room is
-   * each part's drawn width in fractions of a pixel, as clientWidth's whole pixels can promise more room than there is,
-   * and every drawn width is unscaled to compare with the layout's pixels. Returns false when the layout changed.
-   */
-  measureSplits(card, scale) {
-    const width = (element) => textWidth(element) / scale;
-    let changed = false;
-    const tabs = card.querySelector(".tabs");
-    if (tabs) {
-      const needs = [...tabs.querySelectorAll(".tab")].map(
-        (tab) => Math.max(width(tab.querySelector(".count")), width(tab.querySelector(".label")))
-      );
-      const split2 = !tabsFit(tabs.getBoundingClientRect().width / scale, needs);
-      if (split2 !== this.tabsSplit) {
-        this.tabsSplit = split2;
-        changed = true;
-      }
-    }
-    const rows = [...card.querySelectorAll(".row[data-key]")];
-    const heights = rows.map((row) => getComputedStyle(row).height);
-    rows.forEach((row, index) => row.style.height = heights[index]);
-    card.classList.add("measuring");
-    const split = /* @__PURE__ */ new Set();
-    for (const row of rows) {
-      const texts = Math.max(0, ...[...row.querySelectorAll(".main > *")].map(width));
-      const side = Math.max(0, ...[...row.querySelectorAll(".side > *")].map(width));
-      if (!sideFits(row.getBoundingClientRect().width / scale, texts, side) && row.dataset.key) {
-        split.add(row.dataset.key);
-      }
-    }
-    card.classList.remove("measuring");
-    rows.forEach((row) => row.style.height = "");
-    const drawn = new Set(rows.map((row) => row.dataset.key));
-    const kept = [...this.splitRows].filter((key) => !drawn.has(key));
-    const next = /* @__PURE__ */ new Set([...kept, ...split]);
-    if (next.size !== this.splitRows.size || [...next].some((key) => !this.splitRows.has(key))) {
-      this.splitRows = next;
-      changed = true;
-    }
-    return !changed;
-  }
-  /**
-   * In a sections view whose rows are left automatic, the card takes the whole rows its content needs, or the half rows
-   * with `row_step: half`, so the cards under it stay on the rows, up to the limit of a card that grows up to one. The
-   * room left over goes under the header, or above
-   * the message when the area isn't found.
-   */
-  fillRows(card, scale) {
-    const limit = fillLimit(this.config ?? {}, this.layout, this.minimumHeight());
-    const held = !limit && Boolean(heightStyle(this.config ?? {}, this.layout, this.minimumHeight()));
-    if (!limit && !held) {
-      this.filled = 0;
-      this.spare = 0;
-      return;
-    }
-    const parts = card.querySelectorAll(":scope > .header, :scope > .tabs, :scope > .scroll > *, :scope > .message");
-    const last = parts[parts.length - 1];
-    if (!last) {
-      return;
-    }
-    const style = getComputedStyle(card);
-    const drawn = (last.getBoundingClientRect().bottom - card.getBoundingClientRect().top) / scale;
-    let content = drawn + (card.querySelector(":scope > .scroll")?.scrollTop ?? 0) + px(style.paddingBottom) + px(style.borderBottomWidth);
-    const header = card.querySelector(":scope > .header");
-    const message = card.querySelector(":scope > .message");
-    if (header) {
-      content -= px(getComputedStyle(header).paddingBottom);
-    } else if (message) {
-      content -= px(getComputedStyle(message).paddingTop);
-    }
-    if (held) {
-      const spare2 = heldSpare(card.getBoundingClientRect().height / scale, content);
-      if (this.filled || spare2 !== this.spare) {
-        this.filled = 0;
-        this.spare = spare2;
-      }
-      return;
-    }
-    const filled = filledHeight(content, this.config ?? {}, limit);
-    const spare = spareRoom(filled, content);
-    if (filled !== this.filled || spare !== this.spare) {
-      this.filled = filled;
-      this.spare = spare;
-    }
   }
   numberFormat() {
     return { language: this.language(), number_format: this.hass?.locale?.number_format };
@@ -1571,400 +2606,7 @@ var BirdsNearbyCard = class extends i4 {
     return LANGUAGE_CODES.includes(code) ? code : "en";
   }
   static get styles() {
-    return [
-      i`
-                /* 11 px of padding and the border, top and bottom, make 24 px, so the parts on the 32 px step end on the rows. */
-                ha-card {
-                    /* ha-card's own transition covers every property, so a change in the rows filled would animate. */
-                    transition: none;
-                    container-type: inline-size;
-                    box-sizing: border-box;
-                    overflow: hidden;
-                    padding: 11px 0;
-                    font-variant-numeric: tabular-nums;
-                }
-
-                ha-card.held {
-                    display: flex;
-                    flex-direction: column;
-                }
-
-                ha-card.held > * {
-                    flex: none;
-                }
-
-                /* The list is inset from the card's edges, its rows rounded, so a scrollbar has a margin of its own. */
-                .scroll {
-                    margin: 0 8px;
-                }
-
-                /* Held, the list keeps the scrollbar's room whether it scrolls or not, as room that came with the scrolling
-                would put a sighting's count and time under its texts, and keep the card scrolling. The same room on the
-                left keeps the rows in the middle, and the scrollbar is 4 px from the card's edge. */
-                ha-card.held > .scroll {
-                    flex: 1 1 auto;
-                    min-height: 0;
-                    margin: 0 4px;
-                    overflow-y: auto;
-                    scrollbar-width: thin;
-                    scrollbar-gutter: stable both-edges;
-                }
-
-                /* Each line half a row, and the room a whole row leaves over above it. */
-                .message {
-                    padding: var(--spare, 0px) 16px 0;
-                    line-height: 32px;
-                    color: var(--secondary-text-color);
-                }
-
-                button {
-                    padding: 0;
-                    border: none;
-                    background: none;
-                    color: inherit;
-                    font: inherit;
-                    text-align: inherit;
-                    cursor: pointer;
-                }
-
-                /* Each line of the header is half a row, and the room a whole row leaves over goes under it. Padding, not a
-                margin, which would collapse into a neighbour's. */
-                .header {
-                    display: flex;
-                    flex-wrap: wrap;
-                    align-items: flex-start;
-                    justify-content: space-between;
-                    column-gap: 12px;
-                    padding: 0 16px var(--spare, 0px);
-                    line-height: 32px;
-                }
-
-                .title {
-                    min-width: 0;
-                    font-size: var(--ha-font-size-l, 18px);
-                    overflow-wrap: anywhere;
-                }
-
-                /* On the title's baseline, moved there rather than aligned by it: two sizes on one baseline would make the
-                header a pixel taller than its half row. */
-                .area {
-                    position: relative;
-                    top: 2px;
-                    min-width: 0;
-                    color: var(--secondary-text-color);
-                    font-size: var(--ha-font-size-s, 12px);
-                    overflow-wrap: anywhere;
-                }
-
-                /* Held to a height, the header keeps to one line, its texts cut short with their whole text as a tooltip. */
-                ha-card.held .header {
-                    flex-wrap: nowrap;
-                }
-
-                ha-card.held .title,
-                ha-card.held .area {
-                    white-space: nowrap;
-                    overflow: hidden;
-                    text-overflow: ellipsis;
-                }
-
-                /* Side by side the tabs are a row: a 56 px tile, 7 px and the line under them. One to a row, each is half a row. */
-                .tabs {
-                    display: grid;
-                    grid-template-columns: repeat(3, minmax(0, 1fr));
-                    gap: 8px;
-                    padding: 0 16px 7px;
-                    border-bottom: 1px solid var(--divider-color);
-                }
-
-                .tab {
-                    box-sizing: border-box;
-                    display: flex;
-                    flex-direction: column;
-                    align-items: center;
-                    justify-content: center;
-                    height: 56px;
-                    padding: 0 4px;
-                    border-radius: var(--ha-card-border-radius, 12px);
-                    background: rgba(var(--rgb-primary-text-color, 33, 33, 33), 0.06);
-                    text-align: center;
-                }
-
-                /* The chosen tab is shaded, so the focus ring below stays a ring of its own. */
-                .tab.on {
-                    background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.2);
-                    box-shadow: inset 0 -2px 0 var(--primary-color);
-                }
-
-                /* Inside the edges, as the list scrolls and the card clips: an outer ring would lose its sides. */
-                button:focus-visible {
-                    outline: 2px solid var(--primary-color);
-                    outline-offset: -2px;
-                }
-
-                /* The count is the same size side by side and one to a row, so it measures the same either way. */
-                .tab .count {
-                    font-size: 22px;
-                    line-height: 28px;
-                }
-
-                .tab.notable .count {
-                    color: var(--warning-color, #ffa600);
-                }
-
-                /* Whole on one line: the tabs go one to a row before a label is cut, and only a card narrower than its least is. */
-                .tab .label {
-                    max-width: 100%;
-                    color: var(--secondary-text-color);
-                    font-size: var(--ha-font-size-s, 12px);
-                    line-height: 16px;
-                    white-space: nowrap;
-                    overflow: hidden;
-                    text-overflow: ellipsis;
-                }
-
-                /* One to a row when a count or a label wouldn't fit its third, as measured: 24 px each and 8 px under it. */
-                .tabs.split {
-                    grid-template-columns: minmax(0, 1fr);
-                }
-
-                .tabs.split .tab {
-                    flex-direction: row;
-                    align-items: baseline;
-                    justify-content: flex-start;
-                    gap: 8px;
-                    height: 24px;
-                    padding: 0 12px;
-                    text-align: start;
-                }
-
-                .tabs.split .tab .count {
-                    min-width: 2.5em;
-                    line-height: 24px;
-                }
-
-                .tabs.split .tab .label {
-                    line-height: 24px;
-                }
-
-                /* A line between the rows that takes no room of its own, so each row stays on the step, inset to the texts. */
-                .row,
-                .detail {
-                    background: linear-gradient(var(--divider-color), var(--divider-color)) center bottom / calc(100% - 16px) 1px no-repeat;
-                }
-
-                .row {
-                    box-sizing: border-box;
-                    display: grid;
-                    grid-template-columns: auto minmax(0, 1fr) auto;
-                    align-items: center;
-                    gap: 0 12px;
-                    width: 100%;
-                    min-height: 64px;
-                    padding: 6px 8px;
-                    border-radius: 8px;
-                }
-
-                button.row:hover {
-                    background-color: rgba(var(--rgb-primary-color, 3, 169, 244), 0.08);
-                }
-
-                .opened > .row {
-                    background-image: none;
-                }
-
-                .thumbnail {
-                    flex: none;
-                    width: 48px;
-                    height: 48px;
-                    border-radius: 4px;
-                    object-fit: cover;
-                    background: rgba(var(--rgb-primary-text-color, 33, 33, 33), 0.08);
-                }
-
-                .thumbnail.none {
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    color: var(--state-icon-color);
-                }
-
-                .main {
-                    display: flex;
-                    flex-direction: column;
-                    min-width: 0;
-                }
-
-                /* A sighting's three lines and its padding make a row. */
-                .name {
-                    font-weight: var(--ha-font-weight-medium, 500);
-                    line-height: 20px;
-                    overflow-wrap: anywhere;
-                }
-
-                .name::first-letter {
-                    text-transform: uppercase;
-                }
-
-                .scientific {
-                    color: var(--secondary-text-color);
-                    font-size: var(--ha-font-size-s, 12px);
-                    font-style: italic;
-                    line-height: 16px;
-                    overflow-wrap: anywhere;
-                }
-
-                .place {
-                    color: var(--secondary-text-color);
-                    font-size: var(--ha-font-size-s, 12px);
-                    line-height: 16px;
-                    overflow-wrap: anywhere;
-                }
-
-                /* Beside the texts only while it fits whole, as measured, so it never wraps there. */
-                .side {
-                    display: flex;
-                    flex-direction: column;
-                    align-items: flex-end;
-                    text-align: end;
-                    white-space: nowrap;
-                    color: var(--secondary-text-color);
-                    font-size: var(--ha-font-size-s, 12px);
-                    line-height: 16px;
-                }
-
-                .amount {
-                    color: var(--primary-text-color);
-                    font-size: var(--ha-font-size-m, 14px);
-                    line-height: 20px;
-                }
-
-                /* Under the texts when it wouldn't fit beside them, as measured: three half rows, unless a text wraps unheld. */
-                .row.split {
-                    grid-template-columns: auto minmax(0, 1fr);
-                    align-items: start;
-                    min-height: 96px;
-                }
-
-                .row.split .side {
-                    grid-column: 2;
-                    flex-direction: row;
-                    flex-wrap: wrap;
-                    align-items: baseline;
-                    gap: 0 8px;
-                    text-align: start;
-                    white-space: normal;
-                }
-
-                /* Held, the count and time under the texts share one line too, so a split row is always its three half rows. */
-                ha-card.held .row.split .side {
-                    flex-wrap: nowrap;
-                    min-width: 0;
-                }
-
-                ha-card.held .row.split .side > * {
-                    min-width: 0;
-                }
-
-                /* Held to a height, a sighting's texts keep to one line, cut short with their whole text as a tooltip. */
-                ha-card.held .row .main > *,
-                ha-card.held .row .side > *,
-                ha-card.held .before {
-                    white-space: nowrap;
-                    overflow: hidden;
-                    text-overflow: ellipsis;
-                }
-
-                /* While measuring, each text is laid out on one line, whole, as it would be with room enough. */
-                ha-card.measuring .row .main > *,
-                ha-card.measuring .row .side > * {
-                    white-space: nowrap;
-                }
-
-                /* At the top of the name's line, 16 px in its 20, so a badge never makes the line, and the row, taller. */
-                /* The capitals centred in the badge, their baseline on a whole pixel, 12 px down its 16. */
-                .badge {
-                    display: inline-block;
-                    box-sizing: border-box;
-                    height: 16px;
-                    margin-top: 2px;
-                    margin-left: 2px;
-                    padding: calc(12px - 1cap) 6px 0;
-                    text-box: trim-both cap alphabetic;
-                    border-radius: 8px;
-                    font-size: 11px;
-                    font-weight: var(--ha-font-weight-normal, 400);
-                    line-height: 16px;
-                    vertical-align: top;
-                }
-
-                .badge.notable {
-                    background: var(--warning-color, #ffa600);
-                    color: var(--primary-background-color, #fff);
-                }
-
-                /* Its border takes a pixel of the padding, so the baseline stays at 12. */
-                .badge.unreviewed {
-                    padding-top: calc(11px - 1cap);
-                    border: 1px solid var(--secondary-text-color);
-                    color: var(--secondary-text-color);
-                }
-
-                .badge.threatened {
-                    background: var(--error-color, #db4437);
-                    color: var(--primary-background-color, #fff);
-                }
-
-                .detail {
-                    padding: 0 8px 12px;
-                }
-
-                .picture {
-                    display: block;
-                    width: 100%;
-                    max-height: 260px;
-                    object-fit: cover;
-                    border-radius: 4px;
-                }
-
-                .credit {
-                    margin-top: 4px;
-                    color: var(--secondary-text-color);
-                    font-size: 11px;
-                    overflow-wrap: anywhere;
-                }
-
-                .links {
-                    display: flex;
-                    flex-wrap: wrap;
-                    justify-content: space-between;
-                    gap: 4px 12px;
-                    margin-top: 6px;
-                    color: var(--secondary-text-color);
-                    font-size: var(--ha-font-size-s, 12px);
-                }
-
-                .links a {
-                    color: var(--primary-color);
-                }
-
-                /* Half a row over the species seen before the installation, and a line that wraps adds half a row. */
-                .before {
-                    padding: 0 8px;
-                    line-height: 32px;
-                    color: var(--secondary-text-color);
-                    font-size: var(--ha-font-size-s, 12px);
-                    font-weight: var(--ha-font-weight-medium, 500);
-                }
-
-                .empty {
-                    padding: 0 8px;
-                    line-height: 32px;
-                    color: var(--secondary-text-color);
-                }
-            `,
-      fadeStyles
-    ];
+    return [lookHeader, lookScroll, lookLine, fadeStyles, cardStyles];
   }
 };
 __decorateClass([
@@ -1984,16 +2626,16 @@ __decorateClass([
 ], BirdsNearbyCard.prototype, "open", 2);
 __decorateClass([
   r5()
-], BirdsNearbyCard.prototype, "tabsSplit", 2);
+], BirdsNearbyCard.prototype, "folds", 2);
 __decorateClass([
   r5()
-], BirdsNearbyCard.prototype, "splitRows", 2);
+], BirdsNearbyCard.prototype, "narrow", 2);
 __decorateClass([
   r5()
-], BirdsNearbyCard.prototype, "filled", 2);
+], BirdsNearbyCard.prototype, "lineFit", 2);
 __decorateClass([
   r5()
-], BirdsNearbyCard.prototype, "spare", 2);
+], BirdsNearbyCard.prototype, "sliding", 2);
 if (!customElements.get("birds-nearby-card")) {
   console.info(
     `%c  BIRDS-NEARBY-CARD 
@@ -2013,7 +2655,5 @@ if (!customElements.get("birds-nearby-card")) {
   customElements.define("birds-nearby-card", BirdsNearbyCard);
 }
 export {
-  BirdsNearbyCard,
-  sideFits,
-  tabsFit
+  BirdsNearbyCard
 };

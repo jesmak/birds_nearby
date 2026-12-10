@@ -399,7 +399,7 @@
             }
         },
         "sensor.birds_nearby_year_list": {
-            "state": "87",
+            "state": "24",
             "attributes": {
                 "friendly_name": "Birds Nearby Year list",
                 "unit_of_measurement": "species",
@@ -411,144 +411,180 @@
                     {
                         "species_code": "citwag",
                         "name": "Citrine Wagtail",
+                        "scientific_name": "Motacilla citreola",
                         "first_seen": "2026-05-14",
-                        "last_year": null
+                        "last_year": null,
+                        "picture": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/Citrine_Wagtail_%28Motacilla_citreola%29_%2814343964296%29.jpg/500px-Citrine_Wagtail_%28Motacilla_citreola%29_%2814343964296%29.jpg",
+                        "picture_credit": "Ron Knight from Seaford, East Sussex, United Kingdom, CC BY 2.0"
                     },
                     {
                         "species_code": "thrnig1",
                         "name": "Thrush Nightingale",
+                        "scientific_name": "Luscinia luscinia",
                         "first_seen": "2026-05-13",
                         "last_year": "2025-05-16"
                     },
                     {
                         "species_code": "sedwar1",
                         "name": "Sedge Warbler",
+                        "scientific_name": "Acrocephalus schoenobaenus",
                         "first_seen": "2026-05-11",
-                        "last_year": "2025-05-12"
+                        "last_year": "2025-05-12",
+                        "picture": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Sedge_warbler_%28Acrocephalus_schoenobaenus%29_3.jpg/500px-Sedge_warbler_%28Acrocephalus_schoenobaenus%29_3.jpg",
+                        "picture_credit": "Charles J. Sharp, CC BY-SA 4.0"
                     },
                     {
                         "species_code": "comcuc",
                         "name": "Common Cuckoo",
+                        "scientific_name": "Cuculus canorus",
                         "first_seen": "2026-05-11",
                         "last_year": "2025-05-14"
                     },
                     {
                         "species_code": "comter",
                         "name": "Common Tern",
+                        "scientific_name": "Sterna hirundo",
                         "first_seen": "2026-05-08",
-                        "last_year": "2025-05-03"
+                        "last_year": "2025-05-03",
+                        "picture": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/2014-05-18_Sterna_hirundo%2C_Killingworth_Lake%2C_Northumberland_04.jpg/500px-2014-05-18_Sterna_hirundo%2C_Killingworth_Lake%2C_Northumberland_04.jpg",
+                        "picture_credit": "MPF, CC BY-SA 4.0"
                     },
                     {
                         "species_code": "barswa",
                         "name": "Barn Swallow",
+                        "scientific_name": "Hirundo rustica",
                         "first_seen": "2026-05-04",
                         "last_year": "2025-05-01"
                     },
                     {
                         "species_code": "wlwwar",
                         "name": "Willow Warbler",
+                        "scientific_name": "Phylloscopus trochilus",
                         "first_seen": "2026-05-02",
                         "last_year": "2025-04-28"
                     },
                     {
                         "species_code": "horgre",
                         "name": "Horned Grebe",
+                        "scientific_name": "Podiceps auritus",
                         "first_seen": "2026-04-29",
-                        "last_year": null
+                        "last_year": null,
+                        "picture": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/Podiceps_auritus_%2813909539717%29.jpg/500px-Podiceps_auritus_%2813909539717%29.jpg",
+                        "picture_credit": "Ekaterina Chernetsova (Papchinskaya) from Saint-Petersburg…, CC BY 2.0"
                     },
                     {
                         "species_code": "lesbla1",
                         "name": "Lesser Black-backed Gull",
+                        "scientific_name": "Larus fuscus",
                         "first_seen": "2026-04-23",
                         "last_year": null
                     },
                     {
                         "species_code": "grcgre1",
                         "name": "Great Crested Grebe",
+                        "scientific_name": "Podiceps cristatus",
                         "first_seen": "2026-04-20",
-                        "last_year": null
+                        "last_year": null,
+                        "picture": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/27/Podiceps_cristatus_2_-_Lake_Dulverton.jpg/500px-Podiceps_cristatus_2_-_Lake_Dulverton.jpg",
+                        "picture_credit": "JJ Harrison (https://www.jjharrison.com.au/), CC BY-SA 3.0"
                     },
                     {
                         "species_code": "whiwag",
                         "name": "White Wagtail",
+                        "scientific_name": "Motacilla alba",
                         "first_seen": "2026-04-14",
                         "last_year": null
                     },
                     {
                         "species_code": "eurcur",
                         "name": "Eurasian Curlew",
+                        "scientific_name": "Numenius arquata",
                         "first_seen": "2026-04-11",
                         "last_year": null
                     },
                     {
                         "species_code": "sonthr1",
                         "name": "Song Thrush",
+                        "scientific_name": "Turdus philomelos",
                         "first_seen": "2026-04-09",
                         "last_year": null
                     },
                     {
                         "species_code": "comcra",
                         "name": "Common Crane",
+                        "scientific_name": "Grus grus",
                         "first_seen": "2026-04-06",
                         "last_year": null
                     },
                     {
                         "species_code": "eurrob1",
                         "name": "European Robin",
+                        "scientific_name": "Erithacus rubecula",
                         "first_seen": "2026-04-03",
                         "last_year": null
                     },
                     {
                         "species_code": "bkhgul",
                         "name": "Black-headed Gull",
+                        "scientific_name": "Chroicocephalus ridibundus",
                         "first_seen": "2026-04-02",
-                        "last_year": null
+                        "last_year": null,
+                        "picture": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/Chroicocephalus_ridibundus_%28summer%29.jpg/500px-Chroicocephalus_ridibundus_%28summer%29.jpg",
+                        "picture_credit": "Hans Hillewaert, CC BY-SA 3.0"
                     },
                     {
                         "species_code": "norlap",
                         "name": "Northern Lapwing",
+                        "scientific_name": "Vanellus vanellus",
                         "first_seen": "2026-03-31",
                         "last_year": null
                     },
                     {
                         "species_code": "comcha",
                         "name": "Common Chaffinch",
+                        "scientific_name": "Fringilla coelebs",
                         "first_seen": "2026-03-30",
                         "last_year": null
                     },
                     {
                         "species_code": "comgol",
                         "name": "Common Goldeneye",
+                        "scientific_name": "Bucephala clangula",
                         "first_seen": "2026-03-28",
                         "last_year": null
                     },
                     {
                         "species_code": "whoswa",
                         "name": "Whooper Swan",
+                        "scientific_name": "Cygnus cygnus",
                         "first_seen": "2026-03-19",
                         "last_year": null
                     },
                     {
                         "species_code": "fieldf",
                         "name": "Fieldfare",
+                        "scientific_name": "Turdus pilaris",
                         "first_seen": "2026-01-12",
                         "last_year": null
                     },
                     {
                         "species_code": "eurgre1",
                         "name": "European Greenfinch",
+                        "scientific_name": "Chloris chloris",
                         "first_seen": "2026-01-08",
                         "last_year": null
                     },
                     {
                         "species_code": "eurbla",
                         "name": "Eurasian Blackbird",
+                        "scientific_name": "Turdus merula",
                         "first_seen": "2026-01-03",
                         "last_year": null
                     },
                     {
                         "species_code": "gretit1",
                         "name": "Great Tit",
+                        "scientific_name": "Parus major",
                         "first_seen": "2026-01-01",
                         "last_year": null
                     }
@@ -1035,8 +1071,7 @@
                         "cards": [
                             {
                                 "type": "custom:birds-nearby-card",
-                                "device": "birds",
-                                "max_height": 500
+                                "device": "birds"
                             }
                         ]
                     }
@@ -1048,8 +1083,7 @@
             "width": 400,
             "card": {
                 "type": "custom:birds-nearby-card",
-                "device": "birds",
-                "max_height": 500
+                "device": "birds"
             }
         },
         {
@@ -1057,8 +1091,7 @@
             "width": 400,
             "card": {
                 "type": "custom:birds-nearby-card",
-                "device": "birds",
-                "max_height": 500
+                "device": "birds"
             },
             "states": {
                 "sensor.birds_nearby_notable": {
@@ -1072,6 +1105,19 @@
                     }
                 }
             }
+        },
+        {
+            "name": "card-year",
+            "width": 400,
+            "card": {
+                "type": "custom:birds-nearby-card",
+                "device": "birds"
+            },
+            "clicks": [
+                {
+                    "selector": ".segment.year_list"
+                }
+            ]
         }
     ]
 }

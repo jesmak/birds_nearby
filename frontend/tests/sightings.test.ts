@@ -1,7 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { areaDevices, areaSensors, formatClock, formatDay, localToday, placeOf, threatened, yearSpecies } from "../src/sightings";
-import { AREA, SENSOR_IDS, YEAR, hass, sighting } from "./fixtures";
+import {
+    areaDevices,
+    areaSensors,
+    formatClock,
+    formatDay,
+    localToday,
+    monthName,
+    newestOf,
+    placeOf,
+    threatened,
+    yearMonths,
+    yearSpecies,
+} from "../src/sightings";
+import { AREA, NOTABLE, SENSOR_IDS, YEAR, hass, sighting } from "./fixtures";
 
 const FI = { language: "fi" };
 
@@ -97,5 +109,31 @@ describe("a threatened species", () => {
         [null, false],
     ])("%s is %s", (status, expected) => {
         expect(threatened(sighting({ iucn_status: status }))).toBe(expected);
+    });
+});
+
+describe("the year list's months", () => {
+    it("group the dated species by the month each was first seen, the newest month first, keeping their order", () => {
+        const { dated } = yearSpecies([...YEAR, { ...YEAR[0], species_code: "x", name: "x", first_seen: "2026-09-30" }]);
+        expect(yearMonths(dated).map(({ key, species }) => [key, species.map((item) => item.species_code)])).toEqual([
+            ["2026-10", ["palhar1", "hoocro1", "comeid"]],
+            ["2026-09", ["x"]],
+        ]);
+    });
+
+    it.each([
+        ["fi", "joulukuu"],
+        ["en", "December"],
+    ])("are named in %s", (language, name) => {
+        expect(monthName("2026-12", language)).toBe(name);
+    });
+});
+
+describe("the line's species", () => {
+    it("is the newest notable sighting, else the species most lately first seen, else none", () => {
+        const older = sighting({ species_code: "old", observed: "2026-10-01T10:00" });
+        expect(newestOf([older, ...NOTABLE], YEAR)).toEqual({ kind: "notable", sighting: NOTABLE[0] });
+        expect(newestOf([], YEAR)).toEqual({ kind: "first", species: YEAR[0] });
+        expect(newestOf(undefined, [YEAR[2]])).toBeUndefined();
     });
 });

@@ -4,12 +4,14 @@
         "description": "An area's notable sightings, recent species and year list from the Birds Nearby integration",
         "title": "Birds nearby",
         "invalid_configuration": "Choose an area from the Birds Nearby integration",
-        "invalid_height": "The height must be a positive number of pixels",
-        "invalid_row_step": "Invalid rounding. row_step must be full or half.",
-        "invalid_scroll_indicator": "Invalid scroll_indicator. It must be both, fade or scrollbar.",
         "no_area": "The area isn't found. It may have been removed or disabled in the Birds Nearby integration.",
         "not_found": "The sensor isn't found. It may be disabled.",
-        "unavailable": "No data from eBird right now"
+        "unavailable": "No data from eBird right now",
+        "invalid_option": "Invalid option. layout must be full or line, title and icon text, and hide_scrollbar and open_latest_month true or false.",
+        "removed_options": "These options are no longer in use, {options}. Remove them. The README's section on upgrading tells more.",
+        "invalid_rows": "Invalid rows. It must be a whole number of at least {min}.",
+        "invalid_height": "Invalid height. It must be a number of pixels, at least {min}.",
+        "invalid_list_rows": "Invalid list_rows. It must be a whole number of at least 1."
     },
     "tabs": {
         "notable": "Notable",
@@ -18,7 +20,8 @@
     },
     "empty": {
         "notable": "No notable sightings in the last 30 days",
-        "recent": "No sightings in the last {days} days",
+        "recent_one": "No sightings in the last day",
+        "recent_other": "No sightings in the last {days} days",
         "year_list": "No species on this year's list yet"
     },
     "row": {
@@ -34,22 +37,21 @@
     },
     "year": {
         "before_installation": "Before installation",
-        "first": "first seen",
-        "last_year": "Last year {date}",
-        "species_one": "{count} species",
-        "species_other": "{count} species"
+        "last_year": "Last year {date}"
+    },
+    "line": {
+        "first_of_year": "first of the year"
     },
     "editor": {
         "device": "Area",
+        "layout": "Layout",
+        "layout_full": "Full",
+        "layout_line": "Line",
         "title": "Title",
-        "row_step": "Rounding in a sections view",
-        "row_step_helper": "With automatic row height, the card's height is rounded up to whole rows, or to half rows to save space.",
-        "row_step_full": "Whole rows",
-        "row_step_half": "Half rows",
-        "scroll_indicator": "Scrolling",
-        "scroll_indicator_helper": "Shown when the card's height is limited and its content doesn't all fit",
-        "scroll_indicator_both": "Faded edge and scrollbar",
-        "scroll_indicator_fade": "Faded edge",
-        "scroll_indicator_scrollbar": "Scrollbar"
+        "title_helper": "A space leaves the title out. With no title and no icon the header is hidden altogether.",
+        "icon": "Icon",
+        "open_latest_month": "Open the year list's newest month",
+        "list_rows": "Greatest height of the list, in rows",
+        "list_rows_helper": "The rows are those of a sections view. Meant for a card whose height adjusts by itself. With this you can limit how tall the card gets."
     }
 }

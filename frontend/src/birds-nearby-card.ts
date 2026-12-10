@@ -1,20 +1,33 @@
 /**
- * A dashboard card for an area of the Birds Nearby integration: the counts of its notable sightings, recent species and
- * year list as tabs, and under them the chosen list with the species' pictures. A sighting opens to its picture at full
- * width, and the year list is grouped by the day each species was first seen.
+ * A dashboard card for an area of the Birds Nearby integration: its notable sightings, recent species and year list, chosen
+ * with a segmented control that carries their counts, each sighting opening to its picture, and the year list in panels by
+ * the month each species was first seen. Or, as a line, the newest notable sighting or first of the year.
  */
-import { LitElement, css, html, nothing } from "lit";
+import { LitElement, html, nothing } from "lit";
 import type { CSSResultGroup, PropertyValues, TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
 
-import { CARD_VERSION, DEFAULT_SCROLL_INDICATOR, SENSORS, STUB_MAX_HEIGHT } from "./const";
+import { CARD_VERSION, DEFAULT_LIST_ROWS, LAYOUTS, LIST_MIN_ROWS, SENSORS, SENSOR_ICONS } from "./const";
 import type { SensorKey } from "./const";
 import "./editor";
-import { ScrollFade, fadeStyles, scrollIndicator, validScrollIndicator } from "./fade";
+import { ScrollFade, fadeStyles } from "./fade";
 import type { HomeAssistant } from "./hass";
-import { gridMinRows, heightCardSize, heightStyle, validHeight } from "./height";
+import {
+    cardSize,
+    filledHeights,
+    gridRows,
+    heightStyle,
+    listHeight,
+    removedOptions,
+    rowsHeight,
+    validHeight,
+    validListRows,
+    validRows,
+    wholeRows,
+} from "./list-size";
 import { LANGUAGE_CODES, browserLanguage, translate } from "./localize/localize";
-import { drawnScale, fillLimit, filledHeight, filledStyle, heldSpare, spareRoom, validRowStep } from "./rows";
+import { lineRest, lookHeader, lookLine, lookScroll, markBar, measureLine, revealIn } from "./look";
+import type { LineFit } from "./look";
 import {
     areaDevices,
     areaSensors,
@@ -24,11 +37,15 @@ import {
     formatNumber,
     listOf,
     localToday,
+    monthName,
+    newestOf,
     placeOf,
     threatened,
+    yearMonths,
     yearSpecies,
 } from "./sightings";
 import type { NumberFormat } from "./sightings";
+import { cardStyles } from "./styles";
 import type { BirdsNearbyCardConfig, Sighting, YearSpecies } from "./types";
 
 interface CardRegistration {
@@ -39,45 +56,29 @@ interface CardRegistration {
     preview?: boolean;
 }
 
-/** The card's padding and border, top and bottom, so that its parts, each on the half-row step of 32 px, end on the rows. */
-const PADDING = 24;
-/** Half a row of a sections view: the header, a tab one to a row, a day and a species of the year list. */
-const STEP = 32;
+/** Under this width of card its padding is 12 px rather than 16. */
+const NARROW_PX = 400;
 
-/** A tab's room for its count and label: the tabs' side padding and the gaps between three of them, then a tab's own padding. */
-const TABS_SIDES = 2 * 16 + 2 * 8;
-const TAB_PADDING = 2 * 4;
-/** A row's room beside its texts: its side padding, the picture and the gaps on either side of the texts. */
-const ROW_SIDES = 2 * 8 + 48 + 2 * 12;
-/**
- * Room for a measure read in fractions of a pixel, so a text exactly as wide as its room still fits. Smaller than the
- * 1/64 px a browser lays out in.
- */
+/** Room for a measure read in fractions of a pixel, smaller than the 1/64 px a browser lays out in. */
 const SLACK_PX = 0.01;
 
-/** Whether the tabs fit side by side, each count and label whole on one line: `needs` are their widths, `width` the tabs'. */
-export function tabsFit(width: number, needs: number[]): boolean {
-    const room = (width - TABS_SIDES) / 3 - TAB_PADDING;
-    return needs.every((need) => need <= room + SLACK_PX);
-}
+/** How many pictures a folded month shows beside its name. */
+const FOLDED_PICTURES = 5;
 
-/** Whether a sighting's count and time fit beside its name, scientific name and place, each whole on one line. */
-export function sideFits(width: number, texts: number, side: number): boolean {
-    return ROW_SIDES + texts + side <= width + SLACK_PX;
-}
+/** The year list's panel of the species seen before the integration was set up. */
+const BEFORE = "before";
 
-/** The width of an element's text laid out as it is, whole however narrow its box, as a range measures its glyphs. */
-function textWidth(element: Element | null): number {
-    if (!element) {
-        return 0;
-    }
-    const range = document.createRange();
-    range.selectNodeContents(element);
-    return range.getBoundingClientRect().width;
-}
+const px = (value: string | undefined): number => Number.parseFloat(value ?? "") || 0;
 
-function px(value: string): number {
-    return Number.parseFloat(value) || 0;
+/** Whether a text is cut short in its box. */
+const cut = (element: Element): boolean => element.scrollWidth > element.clientWidth + SLACK_PX;
+
+/** How much taller the list gets once its folds have slid open or shut: nothing while none is sliding. */
+function slideLeft(part: HTMLElement): number {
+    return [...part.querySelectorAll<HTMLElement>(".fold")].reduce((sum, fold) => {
+        const full = fold.classList.contains("open") ? (fold.firstElementChild?.scrollHeight ?? 0) : 0;
+        return sum + full - fold.getBoundingClientRect().height;
+    }, 0);
 }
 
 export class BirdsNearbyCard extends LitElement {
@@ -85,28 +86,35 @@ export class BirdsNearbyCard extends LitElement {
     /** "grid" in a sections view, as Home Assistant sets it. */
     @property({ attribute: false }) public layout?: string;
     @state() private config?: BirdsNearbyCardConfig;
-    /** The tab chosen by hand. Until then the card opens on the notable sightings when there are any. */
+    /** The list chosen by hand. Until then the card opens on the notable sightings when there are any. */
     @state() private tab?: SensorKey;
-    /** The opened sighting, as its tab and species. */
+    /** The opened sighting or species, as its list and species. */
     @state() private open?: string;
-    /** As last measured: whether the tabs are one to a row, and the sightings whose count and time are under their texts. */
-    @state() private tabsSplit = false;
-    @state() private splitRows: ReadonlySet<string> = new Set();
-    /** The height that fills the card's rows on automatic rows, and the room in it the content leaves over. */
-    @state() private filled = 0;
-    @state() private spare = 0;
+    /** The year list's panels opened or shut by hand, by month, until the page is loaded again. */
+    @state() private folds = new Map<string, boolean>();
+    @state() private narrow = false;
+    /** How the line's rest fit at the last measure. */
+    @state() private lineFit: LineFit = { rest: "words", label: true };
+    /** Whether a fold is sliding, which hides the scrollbar's thumb, as it would change size on every frame. */
+    @state() private sliding = false;
     /** The viewer's day at the last redraw: a date of an earlier year is written with its year from New Year on. */
     private drawnOn?: string;
+    /** The sightings opened since the list was chosen, whose details stay drawn so they can slide shut. */
+    private drawn = new Set<string>();
+    /** The year list's panels that have been open, whose species stay drawn so they can slide shut. A shut one has none. */
+    private panelsDrawn = new Set<string>();
+    private slideTimer?: number;
     private frame?: number;
+    private observed?: Element;
     private readonly resizes = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(() => this.measureSoon());
 
     constructor() {
         super();
-        // Fades the list's edges while the card is held to a height, through the card's own lifecycle.
+        // Fades the list's edges where it scrolls, through the card's own lifecycle.
         new ScrollFade(
             this,
-            () => (this.heightStyle() ? this.renderRoot.querySelectorAll<HTMLElement>("ha-card > .scroll") : []),
-            () => scrollIndicator(this.config ?? {}, DEFAULT_SCROLL_INDICATOR),
+            () => this.renderRoot.querySelectorAll<HTMLElement>("ha-card > .list"),
+            () => (this.config?.hide_scrollbar ? "fade" : "both"),
         );
     }
 
@@ -116,11 +124,17 @@ export class BirdsNearbyCard extends LitElement {
         if (this.hasUpdated) {
             this.requestUpdate();
         }
+        // A font that arrives after the card has measured changes its texts' widths but not the card's.
+        void document.fonts?.ready.then(() => this.measureSoon());
     }
 
     public disconnectedCallback(): void {
         super.disconnectedCallback();
+        window.clearTimeout(this.slideTimer);
+        // A fold that was sliding ends no slide while the card is off the page.
+        this.sliding = false;
         this.resizes?.disconnect();
+        this.observed = undefined;
         cancelAnimationFrame(this.frame ?? 0);
     }
 
@@ -128,41 +142,75 @@ export class BirdsNearbyCard extends LitElement {
         return document.createElement("birds-nearby-card-editor");
     }
 
-    /** Offers the first area there is when the card is added from the picker, held to a height so a busy area's list scrolls. */
+    /** Offers the first area there is when the card is added from the picker. */
     public static getStubConfig(hass?: HomeAssistant): Record<string, unknown> {
-        return { device: hass ? (areaDevices(hass)[0] ?? "") : "", max_height: STUB_MAX_HEIGHT };
+        return { device: hass ? (areaDevices(hass)[0] ?? "") : "" };
     }
 
     public setConfig(config: BirdsNearbyCardConfig): void {
+        const language = browserLanguage();
         if (!config || typeof config.device !== "string" || !config.device) {
-            throw new Error(translate(browserLanguage(), "common.invalid_configuration"));
+            throw new Error(translate(language, "common.invalid_configuration"));
         }
-        if (!validHeight(config)) {
-            throw new Error(translate(browserLanguage(), "common.invalid_height"));
+        const removed = removedOptions(config);
+        if (removed.length > 0) {
+            throw new Error(translate(language, "common.removed_options").replace("{options}", removed.join(", ")));
         }
-        if (!validRowStep(config)) {
-            throw new Error(translate(browserLanguage(), "common.invalid_row_step"));
+        const badTypes =
+            (config.layout != null && !LAYOUTS.includes(config.layout)) ||
+            (config.title != null && typeof config.title !== "string") ||
+            (config.icon != null && typeof config.icon !== "string") ||
+            (config.hide_scrollbar != null && typeof config.hide_scrollbar !== "boolean") ||
+            (config.open_latest_month != null && typeof config.open_latest_month !== "boolean");
+        if (badTypes) {
+            throw new Error(translate(language, "common.invalid_option"));
         }
-        if (!validScrollIndicator(config)) {
-            throw new Error(translate(browserLanguage(), "common.invalid_scroll_indicator"));
+        if (!validRows(config, LIST_MIN_ROWS)) {
+            throw new Error(translate(language, "common.invalid_rows").replace("{min}", String(LIST_MIN_ROWS)));
+        }
+        if (!validHeight(config, LIST_MIN_ROWS)) {
+            throw new Error(translate(language, "common.invalid_height").replace("{min}", String(rowsHeight(LIST_MIN_ROWS))));
+        }
+        if (!validListRows(config)) {
+            throw new Error(translate(language, "common.invalid_list_rows"));
         }
         if (this.config && this.config.device !== config.device) {
-            // Another area's opened sighting is none of this one's.
+            // Another area's opened sighting and months are none of this one's.
             this.open = undefined;
+            this.drawn = new Set();
+            this.folds = new Map();
+            this.panelsDrawn = new Set();
         }
-        this.config = config;
+        if (this.config && this.config.open_latest_month !== config.open_latest_month) {
+            this.folds = new Map();
+            this.panelsDrawn = new Set();
+        }
+        this.config = { ...config };
+    }
+
+    private isLine(): boolean {
+        return this.config?.layout === "line";
+    }
+
+    /** The configuration with the card's own default for the list's greatest height. */
+    private sized(): BirdsNearbyCardConfig | Record<string, never> {
+        return this.config ? { ...this.config, list_rows: this.config.list_rows ?? DEFAULT_LIST_ROWS } : {};
     }
 
     public getCardSize(): number {
-        return heightCardSize(this.config ?? {}, 10, this.minimumHeight());
+        return this.isLine() ? 1 : cardSize(this.sized());
     }
 
     /**
-     * In a sections view the card takes a whole section by default and is never narrower than three quarters of one, as
-     * on a phone's half a section a species' name would have room for a syllable or two beside its picture.
+     * A whole section by default. The full card is never narrower than three quarters of one, as on a phone's half a
+     * section a species' name would have room for a syllable or two beside its picture. The line is one row.
      */
     public getGridOptions(): Record<string, unknown> {
-        return { columns: 12, min_columns: 9, rows: "auto", min_rows: gridMinRows(this.minimumHeight()) };
+        if (this.isLine()) {
+            return { columns: 12, min_columns: 6, rows: 1, min_rows: 1, max_rows: 1 };
+        }
+        const rows = gridRows(this.config ?? {});
+        return { columns: 12, min_columns: 9, min_rows: LIST_MIN_ROWS, ...(rows === undefined ? {} : { rows }) };
     }
 
     protected shouldUpdate(changed: PropertyValues): boolean {
@@ -189,138 +237,224 @@ export class BirdsNearbyCard extends LitElement {
         }
         this.drawnOn = localToday();
         const sensors = areaSensors(this.hass, this.config.device);
-        if (!this.hass.devices?.[this.config.device] || !Object.keys(sensors).length) {
-            // A part of its own, so the card fills whole rows with it too, the room left over above it.
-            return html`<ha-card class=${this.heightStyle() ? "held" : ""} style=${this.cardStyle()} lang=${this.textLanguage()}>
+        const found = Boolean(this.hass.devices?.[this.config.device]) && Object.keys(sensors).length > 0;
+        if (this.isLine()) {
+            return this.line(this.hass, found ? sensors : undefined);
+        }
+        const held = heightStyle(this.config, this.layout) !== "";
+        const classes = ["full", held ? "held" : "follows", this.narrow && "narrow", this.sliding && "look-sliding"]
+            .filter(Boolean)
+            .join(" ");
+        const style = heightStyle(this.config, this.layout) || `--birds-list: ${listHeight(this.sized())}px`;
+        if (!found) {
+            return html`<ha-card class=${classes} style=${style} lang=${this.textLanguage()}>
                 <div class="message">${this.text("common.no_area")}</div>
             </ha-card>`;
         }
-        const notable = listOf<Sighting>(this.hass, sensors.notable, "sightings");
-        const recent = listOf<Sighting>(this.hass, sensors.recent, "species");
-        const tab = this.tab ?? ((countOf(this.hass, sensors.notable) ?? 0) > 0 ? "notable" : "recent");
-        const title = this.config.title || this.text("common.title");
-        const area = this.areaName();
-        return html`
-            <ha-card class=${this.heightStyle() ? "held" : ""} style=${this.cardStyle()} lang=${this.textLanguage()}>
-                <div class="header">
-                    <span class="title" title=${title}>${title}</span>
-                    <span class="area" title=${area}>${area}</span>
-                </div>
-                <div class="tabs ${this.tabsSplit ? "split" : ""}" role="tablist">
-                    ${SENSORS.map((key) => this.tabButton(this.hass!, key, sensors[key], tab))}
-                </div>
-                <div class="scroll" role="tabpanel">${this.list(this.hass, tab, sensors, notable, recent)}</div>
-            </ha-card>
-        `;
+        const tab = this.chosen(this.hass, sensors);
+        return html`<ha-card class=${classes} style=${style} lang=${this.textLanguage()} @transitionend=${this.slid}>
+            ${this.header()} ${this.segments(this.hass, sensors, tab)}
+            <div class="list look-scroll ${tab === "year_list" ? "" : "sightings"}" role="tabpanel">
+                <div class="body">${this.list(this.hass, tab, sensors)}</div>
+            </div>
+        </ha-card>`;
     }
 
     protected updated(): void {
-        const card = this.renderRoot.querySelector<HTMLElement>("ha-card");
-        if (card && this.isConnected) {
-            this.resizes?.observe(card);
-            this.measureSoon();
+        const card = this.renderRoot.querySelector("ha-card") ?? undefined;
+        if (card !== this.observed) {
+            if (this.observed) this.resizes?.unobserve(this.observed);
+            if (card) this.resizes?.observe(card);
+            this.observed = card;
         }
+        // Before the frame is drawn, so nothing shows for a frame in a way it doesn't fit.
+        this.fit();
+        this.measureSoon();
     }
 
-    private tabButton(hass: HomeAssistant, key: SensorKey, entityId: string | undefined, chosen: SensorKey): TemplateResult {
-        const count = countOf(hass, entityId);
-        return html`
-            <button
-                class="tab ${key} ${key === chosen ? "on" : ""}"
-                role="tab"
-                aria-selected=${key === chosen ? "true" : "false"}
-                @click=${() => this.choose(key)}
-            >
-                <span class="count">${count === null ? "–" : formatNumber(count, this.numberFormat())}</span>
-                <span class="label" title=${this.text(`tabs.${key}`)}>${this.text(`tabs.${key}`)}</span>
-            </button>
-        `;
+    /** The list shown: the one chosen by hand, else the notable sightings while there are any, else the recent ones. */
+    private chosen(hass: HomeAssistant, sensors: Partial<Record<SensorKey, string>>): SensorKey {
+        return this.tab ?? ((countOf(hass, sensors.notable) ?? 0) > 0 ? "notable" : "recent");
+    }
+
+    // ---- The header and the segments ----
+
+    /** The card's title, or none for a title of only spaces. */
+    private titleText(): string {
+        return (this.config?.title ?? this.text("common.title")).trim();
+    }
+
+    /**
+     * The header with the area's name at its right, or on a line of its own under the title when it doesn't fit beside
+     * it. Both are always laid out, the one not shown hidden, so the header's height never changes and the name beside the
+     * title can be measured either way. With no title and no icon there is no header.
+     */
+    private header(): TemplateResult | typeof nothing {
+        const title = this.titleText();
+        const icon = this.config?.icon;
+        if (!title && !icon) {
+            return nothing;
+        }
+        const area = this.areaName();
+        return html`<div class="head">
+            <div class="look-header">
+                ${icon ? html`<span class="look-disc"><ha-icon icon=${icon}></ha-icon></span>` : nothing}
+                <div class="look-title" title=${title}>${title}</div>
+                <span class="area beside" title=${area}>${area}</span>
+            </div>
+            <div class="look-sub area under" title=${area}>${area}</div>
+        </div>`;
+    }
+
+    /**
+     * The segmented control that chooses the list, each segment its name and its count, or its icon and its count while
+     * any name doesn't fit whole. Both are laid out in one cell, so each can be measured whichever is shown.
+     */
+    private segments(hass: HomeAssistant, sensors: Partial<Record<SensorKey, string>>, chosen: SensorKey): TemplateResult {
+        return html`<div class="segments" role="tablist">
+            ${SENSORS.map((key) => {
+                const count = countOf(hass, sensors[key]);
+                const shown = count === null ? "–" : formatNumber(count, this.numberFormat());
+                const label = this.text(`tabs.${key}`);
+                const tone = key === "notable" && (count ?? 0) > 0 ? "warn" : "";
+                const on = key === chosen;
+                return html`<button
+                    class="segment ${key} ${on ? "on" : ""}"
+                    role="tab"
+                    aria-selected=${on ? "true" : "false"}
+                    aria-label=${`${label} ${shown}`}
+                    title=${label}
+                    @click=${() => this.choose(key)}
+                >
+                    <span class="segment-long"><span class="segment-label">${label}</span><b class=${tone}>${shown}</b></span>
+                    <span class="segment-short"><ha-icon icon=${SENSOR_ICONS[key]}></ha-icon><b class=${tone}>${shown}</b></span>
+                </button>`;
+            })}
+        </div>`;
     }
 
     private choose(key: SensorKey): void {
         this.tab = key;
         this.open = undefined;
-        this.renderRoot.querySelector(".scroll")?.scrollTo({ top: 0 });
+        this.drawn = new Set();
+        this.renderRoot.querySelector(".list")?.scrollTo({ top: 0 });
     }
 
-    private list(
-        hass: HomeAssistant,
-        tab: SensorKey,
-        sensors: Partial<Record<SensorKey, string>>,
-        notable: Sighting[] | undefined,
-        recent: Sighting[] | undefined,
-    ): TemplateResult {
+    // ---- The lists ----
+
+    private list(hass: HomeAssistant, tab: SensorKey, sensors: Partial<Record<SensorKey, string>>): TemplateResult {
         // A disabled sensor isn't in the frontend's registry at all, which is no fault of eBird's.
         if (!sensors[tab]) {
-            return this.empty(this.text("common.not_found"));
+            return this.message(this.text("common.not_found"));
         }
         if (tab === "year_list") {
             const species = listOf<YearSpecies>(hass, sensors.year_list, "species");
             if (!species) {
-                return this.empty(this.text("common.unavailable"));
+                return this.message(this.text("common.unavailable"));
             }
-            return species.length ? this.yearList(species) : this.empty(this.text("empty.year_list"));
+            return species.length ? this.yearList(species) : this.message(this.text("empty.year_list"));
         }
-        const sightings = tab === "notable" ? notable : recent;
+        const notable = listOf<Sighting>(hass, sensors.notable, "sightings");
+        const sightings = tab === "notable" ? notable : listOf<Sighting>(hass, sensors.recent, "species");
         if (!sightings) {
-            return this.empty(this.text("common.unavailable"));
+            return this.message(this.text("common.unavailable"));
         }
         if (!sightings.length) {
-            const days = hass.states[sensors.recent ?? ""]?.attributes.days;
-            return this.empty(this.text(`empty.${tab}`).replace("{days}", String(days ?? 7)));
+            if (tab === "notable") {
+                return this.message(this.text("empty.notable"));
+            }
+            const days = Number(hass.states[sensors.recent ?? ""]?.attributes.days ?? 7);
+            return this.message(this.text(days === 1 ? "empty.recent_one" : "empty.recent_other").replace("{days}", String(days)));
         }
         const notableSpecies = new Set((notable ?? []).map((sighting) => sighting.species_code));
-        return html`${sightings.map((sighting) => this.row(tab, sighting, tab === "recent" && notableSpecies.has(sighting.species_code)))}`;
+        return html`${sightings.map((sighting) => this.sighting(tab, sighting, tab === "recent" && notableSpecies.has(sighting.species_code)))}`;
     }
 
-    private empty(message: string): TemplateResult {
-        return html`<div class="empty">${message}</div>`;
+    private message(text: string): TemplateResult {
+        return html`<div class="message">${text}</div>`;
     }
 
-    private row(tab: SensorKey, sighting: Sighting, notable: boolean): TemplateResult {
+    private toggle(key: string): void {
+        const opening = this.open !== key;
+        this.open = opening ? key : undefined;
+        if (opening) {
+            this.drawn.add(key);
+        }
+        this.startSliding();
+    }
+
+    /** A sighting's row and its fold, which the row opens and shuts. */
+    private sighting(tab: SensorKey, sighting: Sighting, notable: boolean): TemplateResult {
         const key = `${tab}:${sighting.species_code}`;
-        const opened = this.open === key;
         const place = placeOf(sighting, this.numberFormat());
         const amount = this.amount(sighting.count);
-        const when = this.when(sighting.observed);
-        return html`
-            <div class="sighting ${opened ? "opened" : ""}">
-                <button
-                    class="row ${this.splitRows.has(key) ? "split" : ""}"
-                    data-key=${key}
-                    aria-expanded=${opened ? "true" : "false"}
-                    @click=${() => (this.open = opened ? undefined : key)}
+        const day = formatDay(sighting.observed, this.language(), localToday());
+        const clock = formatClock(sighting.observed, this.language());
+        const when = [day, clock].filter(Boolean).join(" ");
+        return this.foldingRow(
+            key,
+            sighting,
+            html`<span class="name"
+                    ><span class="name-text" title=${sighting.name}>${sighting.name}</span>${this.badges(sighting, notable)}</span
                 >
-                    ${this.thumbnail(sighting.picture)}
-                    <span class="main">
-                        <span class="name" title=${sighting.name}>${sighting.name}${this.badges(sighting, notable)}</span>
-                        <span class="scientific" title=${sighting.scientific_name}>${sighting.scientific_name}</span>
-                        <span class="place" title=${place}>${place}</span>
-                    </span>
-                    <span class="side">
-                        <span class="amount" title=${amount}>${amount}</span>
-                        <span class="when" title=${when}>${when}</span>
-                    </span>
-                </button>
-                ${opened ? this.detail(sighting) : nothing}
+                <span class="minor scientific" title=${sighting.scientific_name}>${sighting.scientific_name}</span>
+                <span class="minor place" title=${place}>${place}</span>`,
+            html`<span class="side">
+                <span class="amount" title=${amount}>${amount}</span>
+                <span class="when" title=${when}>${day}${clock ? html`<span class="clock"> ${clock}</span>` : nothing}</span>
+            </span>`,
+            sighting.reports,
+        );
+    }
+
+    /** A row that opens to its species' picture, with the texts and the side given, and its fold under it. */
+    private foldingRow(
+        key: string,
+        species: Pick<Sighting, "name" | "url" | "picture" | "picture_credit">,
+        texts: TemplateResult,
+        side: TemplateResult,
+        reports?: number,
+    ): TemplateResult {
+        const open = this.open === key;
+        return html`<div class="sighting">
+            <button class="row" data-key=${key} aria-expanded=${open ? "true" : "false"} @click=${() => this.toggle(key)}>
+                ${this.thumbnail(species.picture)}
+                <span class="texts">${texts}</span>
+                ${side}
+                <span class="chev-end"><ha-icon class="chev" icon="mdi:chevron-right"></ha-icon></span>
+            </button>
+            <div class="fold ${open ? "open" : ""}" ?inert=${!open}>
+                <div class="fold-in">${open || this.drawn.has(key) ? this.detail(species, reports) : nothing}</div>
             </div>
-        `;
+        </div>`;
     }
 
-    private thumbnail(picture: string | undefined): TemplateResult {
+    private thumbnail(picture: string | undefined, kind = "thumbnail"): TemplateResult {
         return picture
-            ? html`<img class="thumbnail" src=${picture} alt="" loading="lazy" />`
-            : html`<span class="thumbnail none"><ha-icon icon="mdi:bird"></ha-icon></span>`;
+            ? html`<img class=${kind} src=${picture} alt="" loading="lazy" />`
+            : html`<span class="${kind} none"><ha-icon icon="mdi:bird"></ha-icon></span>`;
     }
 
-    /** Each after a space, so a screen reader doesn't read a badge into the name. */
+    /**
+     * Each after the name, a pill of its status's colour, or where its word doesn't fit a mark with its word as the
+     * tooltip. A threatened species' category is short enough to stay as it is.
+     */
     private badges(sighting: Sighting, notable: boolean): TemplateResult {
-        const badges = [
-            notable ? html`<span class="badge notable">${this.text("row.notable")}</span>` : undefined,
-            sighting.reviewed === false ? html`<span class="badge unreviewed">${this.text("row.unreviewed")}</span>` : undefined,
-            threatened(sighting) ? html`<span class="badge threatened">${sighting.iucn_status}</span>` : undefined,
-        ];
-        return html`${badges.filter(Boolean).map((badge) => html` ${badge}`)}`;
+        const notableWord = this.text("row.notable");
+        const unreviewedWord = this.text("row.unreviewed");
+        return html`${
+            notable
+                ? html` <span class="badge notable" title=${notableWord}
+                      ><span class="badge-word">${notableWord}</span><ha-icon class="badge-mark" icon="mdi:star"></ha-icon
+                  ></span>`
+                : nothing
+        }${
+            sighting.reviewed === false
+                ? html` <span class="badge unreviewed" title=${unreviewedWord}
+                      ><span class="badge-word">${unreviewedWord}</span><span class="badge-mark letter">?</span></span
+                  >`
+                : nothing
+        }${threatened(sighting) ? html` <span class="badge threatened">${sighting.iucn_status}</span>` : nothing}`;
     }
 
     private amount(count: number | null): string {
@@ -330,233 +464,285 @@ export class BirdsNearbyCard extends LitElement {
         return this.text(count === 1 ? "row.count_one" : "row.count_other").replace("{count}", formatNumber(count, this.numberFormat()));
     }
 
-    /**
-     * The day and the time. eBird's times are the area's own and the card knows no zone for the area, so it never says
-     * today or yesterday, which would be the viewer's.
-     */
-    private when(observed: string): string {
-        const language = this.language();
-        return [formatDay(observed, language, localToday()), formatClock(observed, language)].filter(Boolean).join(" ");
-    }
-
-    /** A species' picture at full width with its credit, and its page on eBird, for a sighting or a species of the year list. */
-    private detail(sighting: Pick<Sighting, "name" | "url" | "picture" | "picture_credit" | "reports">): TemplateResult {
-        const reports = sighting.reports;
-        return html`
-            <div class="detail">
+    /** A species' picture at full width with its credit, and its page on eBird. */
+    private detail(species: Pick<Sighting, "name" | "url" | "picture" | "picture_credit">, reports?: number): TemplateResult {
+        return html`<div class="detail">
+            ${
+                species.picture
+                    ? html`<img class="picture" src=${species.picture} alt=${species.name} />
+                          ${species.picture_credit ? html`<div class="credit">${species.picture_credit}</div>` : nothing}`
+                    : html`<div class="credit">${this.text("row.no_picture")}</div>`
+            }
+            <div class="links">
                 ${
-                    sighting.picture
-                        ? html`<img class="picture" src=${sighting.picture} alt=${sighting.name} />
-                              ${sighting.picture_credit ? html`<div class="credit">${sighting.picture_credit}</div>` : nothing}`
-                        : html`<div class="credit">${this.text("row.no_picture")}</div>`
+                    reports
+                        ? html`<span
+                              >${this.text(reports === 1 ? "row.reports_one" : "row.reports_other").replace(
+                                  "{count}",
+                                  formatNumber(reports, this.numberFormat()),
+                              )}</span
+                          >`
+                        : html`<span></span>`
                 }
-                <div class="links">
-                    ${
-                        reports
-                            ? html`<span
-                                  >${this.text(reports === 1 ? "row.reports_one" : "row.reports_other").replace(
-                                      "{count}",
-                                      formatNumber(reports, this.numberFormat()),
-                                  )}</span
-                              >`
-                            : nothing
-                    }
-                    <a href=${sighting.url} target="_blank" rel="noopener noreferrer">${this.text("row.ebird")}</a>
-                </div>
+                <a href=${species.url} target="_blank" rel="noopener noreferrer">${this.text("row.ebird")}</a>
             </div>
-        `;
+        </div>`;
     }
 
-    /** The species as the sightings are, the day each was first seen beside it, and those seen before installation apart. */
+    /** The year list as panels: a month for each month a species was first seen, the newest first, then those from before. */
     private yearList(species: YearSpecies[]): TemplateResult {
         const { dated, before } = yearSpecies(species);
-        const count = this.text(before.length === 1 ? "year.species_one" : "year.species_other").replace(
-            "{count}",
-            formatNumber(before.length, this.numberFormat()),
-        );
-        const heading = `${this.text("year.before_installation")} · ${count}`;
-        return html`
-            ${dated.map((item) => this.yearRow(item))}
-            ${before.length ? html`<div class="before" title=${heading}>${heading}</div>` : nothing}
-            ${before.map((item) => this.yearRow(item))}
-        `;
+        const months = yearMonths(dated);
+        const language = this.language();
+        return html`${months.map((month, index) =>
+            this.panel(month.key, monthName(month.key, language), month.species, index === 0 && this.config?.open_latest_month !== false),
+        )}${before.length ? this.panel(BEFORE, this.text("year.before_installation"), before, false) : nothing}`;
+    }
+
+    private panelOpen(key: string, opens: boolean): boolean {
+        return this.folds.get(key) ?? opens;
+    }
+
+    /** A panel with its name and count, and a fold of its species, which its name opens and shuts. */
+    private panel(key: string, name: string, species: YearSpecies[], opens: boolean): TemplateResult {
+        const open = this.panelOpen(key, opens);
+        if (open) {
+            this.panelsDrawn.add(key);
+        }
+        return html`<div class="panel">
+            <button
+                class="panel-head"
+                aria-expanded=${open ? "true" : "false"}
+                @click=${() => {
+                    this.folds = new Map(this.folds).set(key, !open);
+                    this.startSliding();
+                }}
+            >
+                <span class="panel-name">${name}</span>
+                <span class="pill">${formatNumber(species.length, this.numberFormat())}</span>
+                ${
+                    open
+                        ? nothing
+                        : html`<span class="folded"
+                              >${species.slice(0, FOLDED_PICTURES).map((item) => this.thumbnail(item.picture, "mini"))}</span
+                          >`
+                }
+                <span class="chev-end"><ha-icon class="chev" icon="mdi:chevron-right"></ha-icon></span>
+            </button>
+            <div class="fold ${open ? "open" : ""}" ?inert=${!open}>
+                <div class="fold-in">${this.panelsDrawn.has(key) ? species.map((item) => this.yearRow(item)) : nothing}</div>
+            </div>
+        </div>`;
     }
 
     private yearRow(item: YearSpecies): TemplateResult {
         const language = this.language();
         const today = localToday();
-        const key = `year_list:${item.species_code}`;
         const lastYear = item.last_year ? this.text("year.last_year").replace("{date}", formatDay(item.last_year, language, today)) : "";
         const first = item.first_seen ? formatDay(item.first_seen, language, today) : "";
-        const opened = this.open === key;
-        return html`
-            <div class="sighting ${opened ? "opened" : ""}">
-                <button
-                    class="row year ${this.splitRows.has(key) ? "split" : ""}"
-                    data-key=${key}
-                    aria-expanded=${opened ? "true" : "false"}
-                    @click=${() => (this.open = opened ? undefined : key)}
-                >
-                    ${this.thumbnail(item.picture)}
-                    <span class="main">
-                        <span class="name" title=${item.name}>${item.name}</span>
-                        ${item.scientific_name ? html`<span class="scientific" title=${item.scientific_name}>${item.scientific_name}</span>` : nothing}
-                        ${lastYear ? html`<span class="place" title=${lastYear}>${lastYear}</span>` : nothing}
-                    </span>
-                    ${
-                        first
-                            ? html`<span class="side">
-                                  <span class="amount" title=${first}>${first}</span>
-                                  <span class="when" title=${this.text("year.first")}>${this.text("year.first")}</span>
-                              </span>`
-                            : nothing
-                    }
-                </button>
-                ${opened ? this.detail({ ...item, url: `https://ebird.org/species/${item.species_code}` }) : nothing}
-            </div>
-        `;
+        return this.foldingRow(
+            `year_list:${item.species_code}`,
+            { ...item, url: `https://ebird.org/species/${item.species_code}` },
+            html`<span class="name"><span class="name-text" title=${item.name}>${item.name}</span></span>
+                ${item.scientific_name ? html`<span class="minor scientific" title=${item.scientific_name}>${item.scientific_name}</span>` : nothing}
+                ${lastYear ? html`<span class="minor place" title=${lastYear}>${lastYear}</span>` : nothing}`,
+            // An empty side too, so the chevron stays in its column.
+            html`<span class="side">${first ? html`<span class="amount" title=${first}>${first}</span>` : nothing}</span>`,
+        );
     }
+
+    // ---- Folding ----
+
+    private startSliding(): void {
+        this.sliding = true;
+        window.clearTimeout(this.slideTimer);
+        this.slideTimer = window.setTimeout(() => (this.sliding = false), 1000);
+        // With motion reduced nothing slides and no slide ends.
+        if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+            void this.updateComplete.then(() => {
+                window.clearTimeout(this.slideTimer);
+                this.sliding = false;
+            });
+        }
+    }
+
+    /**
+     * A fold that has slid lets the scrollbar's thumb back, unless another is still sliding. A sighting that opened under
+     * the list's edge is scrolled into view, as little as shows it.
+     */
+    private readonly slid = (event: TransitionEvent): void => {
+        const target = event.target as HTMLElement;
+        if (event.propertyName !== "grid-template-rows" || !target.classList?.contains("fold")) {
+            return;
+        }
+        const list = this.renderRoot.querySelector<HTMLElement>(".list");
+        const row = target.previousElementSibling as HTMLElement | null;
+        if (list && row && target.classList.contains("open") && row.classList.contains("row")) {
+            revealIn(list, row, target);
+        }
+        const moving = [...this.renderRoot.querySelectorAll(".fold")].some(
+            (fold) => fold !== target && (fold.getAnimations?.().length ?? 0) > 0,
+        );
+        if (!moving) {
+            window.clearTimeout(this.slideTimer);
+            this.sliding = false;
+        }
+    };
+
+    // ---- The line ----
+
+    /**
+     * One row: the newest notable sighting by name, else the species most lately first seen this year, with what it is,
+     * its date and its picture at the right. The disc is in the warning colour while there are notable sightings.
+     */
+    private line(hass: HomeAssistant, sensors: Partial<Record<SensorKey, string>> | undefined): TemplateResult {
+        const icon = this.config?.icon || "mdi:bird";
+        const notableCount = sensors ? (countOf(hass, sensors.notable) ?? 0) : 0;
+        const disc = html`<span class="look-disc" style=${notableCount > 0 ? "--look-state: var(--warning-color, #ffa600)" : ""}
+            ><ha-icon icon=${icon}></ha-icon
+        ></span>`;
+        const card = (main: string, rest: TemplateResult | typeof nothing = nothing, tone = "") =>
+            html`<ha-card class="line" lang=${this.textLanguage()}>
+                <div class="look-line look-fit-${this.lineFit.rest}">
+                    ${disc}<span class="look-line-main ${tone}" title=${main}>${main}</span>${rest}
+                </div>
+            </ha-card>`;
+        if (!sensors) {
+            return card(this.text("common.no_area"), nothing, "quiet");
+        }
+        const notable = listOf<Sighting>(hass, sensors.notable, "sightings");
+        const year = listOf<YearSpecies>(hass, sensors.year_list, "species");
+        if (!notable && !year) {
+            return card(this.text("common.unavailable"), nothing, "quiet");
+        }
+        const newest = newestOf(notable, year);
+        if (!newest) {
+            return card(this.text("empty.year_list"), nothing, "quiet");
+        }
+        const today = localToday();
+        const language = this.language();
+        const [species, what, date] =
+            newest.kind === "notable"
+                ? [newest.sighting, this.text("row.notable"), formatDay(newest.sighting.observed, language, today)]
+                : [newest.species, this.text("line.first_of_year"), formatDay(newest.species.first_seen!, language, today)];
+        return card(
+            species.name,
+            html`${lineRest([{ long: what, short: date, icon: newest.kind === "notable" ? "mdi:star" : "mdi:calendar-star" }, { long: date }], this.lineFit)}
+            ${this.thumbnail(species.picture, "line-picture")}`,
+            "species",
+        );
+    }
+
+    // ---- Measuring ----
+
+    /** Measured after every render and every change in the card's size, on the next frame and once however often it is asked. */
+    private measureSoon(): void {
+        cancelAnimationFrame(this.frame ?? 0);
+        this.frame = requestAnimationFrame(() => {
+            const card = this.renderRoot.querySelector<HTMLElement>("ha-card");
+            const width = card?.offsetWidth ?? 0;
+            if (!card || width === 0) {
+                return;
+            }
+            if (!this.isLine() && width < NARROW_PX !== this.narrow) {
+                this.narrow = !this.narrow;
+                return;
+            }
+            this.fit();
+            if (!this.isLine()) {
+                markBar(this, card.querySelector<HTMLElement>(".look-scroll"));
+                this.fillRows(card);
+            }
+        });
+    }
+
+    /**
+     * Everything that gives way where it doesn't fit, each measured laid out as it would be with room enough, so whether it
+     * fits never depends on the last measure: the area's name beside the title, the segments' names, the rows' times and
+     * their badges' words, and the line's words after its species.
+     */
+    private fit(): void {
+        const root = this.renderRoot;
+        const head = root.querySelector<HTMLElement>(".head");
+        const beside = head?.querySelector<HTMLElement>(".area.beside");
+        if (head && beside) {
+            head.classList.toggle("area-under", cut(beside));
+        }
+        const segments = root.querySelector<HTMLElement>(".segments");
+        if (segments) {
+            segments.classList.toggle("iconic", [...segments.querySelectorAll(".segment-label")].some(cut));
+        }
+        this.fitRows();
+        const line = root.querySelector<HTMLElement>(".look-line");
+        if (line) {
+            const fit = measureLine(line, this.lineFit);
+            if (fit.rest !== this.lineFit.rest) {
+                this.lineFit = fit;
+            }
+        }
+    }
+
+    /**
+     * A badge whose word doesn't fit beside the name is a mark, the name having the first claim. The times go from every
+     * date while any text in the rows would be cut short beside them with the badges that would then be marks, decided
+     * once for the list so the dates line up. The badges are then measured again in the room the times left.
+     */
+    private fitRows(): void {
+        const body = this.renderRoot.querySelector<HTMLElement>(".list > .body");
+        if (!body) {
+            return;
+        }
+        const badges = [...body.querySelectorAll<HTMLElement>(".badge:not(.threatened)")];
+        const mark = () => {
+            badges.forEach((badge) => badge.classList.remove("mark"));
+            badges.filter(cut).forEach((badge) => badge.classList.add("mark"));
+        };
+        body.classList.remove("no-time");
+        mark();
+        const texts = body.querySelectorAll<HTMLElement>(".sighting > .row .name-text, .sighting > .row .minor");
+        if (body.querySelector(".clock") && [...texts].some(cut)) {
+            body.classList.add("no-time");
+            mark();
+        }
+    }
+
+    /**
+     * Following its content in a sections view, the card ends on a whole row, so the cards under it stay on the rows. What
+     * that leaves over goes to a list that scrolls, and otherwise is under the list. The height is the one the card comes
+     * to once its folds have slid, so the card slides there with them rather than a row at a time.
+     */
+    private fillRows(card: HTMLElement): void {
+        const list = card.querySelector<HTMLElement>(":scope > .list");
+        if (this.layout !== "grid" || heightStyle(this.config ?? {}, this.layout) !== "") {
+            card.style.minHeight = "";
+            list?.style.removeProperty("max-height");
+            return;
+        }
+        const box = card.getBoundingClientRect();
+        const style = getComputedStyle(card);
+        const foot = px(style.paddingBottom) + px(style.borderBottomWidth);
+        if (!list) {
+            const end = card.lastElementChild?.getBoundingClientRect().bottom ?? box.top;
+            card.style.minHeight = `${wholeRows(end - box.top + foot - SLACK_PX)}px`;
+            return;
+        }
+        const listBox = list.getBoundingClientRect();
+        // A scroll height is a whole number, so a list that shows all of its content is measured by its box.
+        const tall = (list.scrollHeight > list.clientHeight ? list.scrollHeight : listBox.height) + slideLeft(list);
+        const fill = filledHeights(listBox.top - box.top + foot, tall, listHeight(this.sized()));
+        card.style.minHeight = `${fill.card}px`;
+        if (fill.list === undefined) {
+            list.style.removeProperty("max-height");
+        } else {
+            list.style.maxHeight = `${fill.list}px`;
+        }
+    }
+
+    // ---- Texts ----
 
     private areaName(): string {
         const device = this.hass?.devices?.[this.config?.device ?? ""];
         return device?.name_by_user || device?.name || "";
-    }
-
-    private heightStyle(): string {
-        return heightStyle(this.config ?? {}, this.layout, this.minimumHeight());
-    }
-
-    /**
-     * The lowest the card is held to, in pixels: its header, the tabs one to a row and a sighting with its count and time
-     * under its texts, as on the narrowest card either may be split. Four rows.
-     */
-    private minimumHeight(): number {
-        return PADDING + STEP + 3 * STEP + 3 * STEP;
-    }
-
-    /** The card's inline style: the height it is held to, or the rows it fills up to any limit, with their spare room. */
-    private cardStyle(): string {
-        const style = filledStyle(this.config ?? {}, this.layout, this.minimumHeight(), this.filled);
-        return this.spare ? [style, `--spare: ${this.spare}px`].filter(Boolean).join("; ") : style;
-    }
-
-    private measureSoon(): void {
-        cancelAnimationFrame(this.frame ?? 0);
-        this.frame = requestAnimationFrame(() => this.measure());
-    }
-
-    private measure(): void {
-        const card = this.renderRoot.querySelector<HTMLElement>("ha-card");
-        if (!card || !card.clientWidth) {
-            return;
-        }
-        const scale = drawnScale(card);
-        // A layout that changes is drawn on the next render, which measures again. Rows filled to the one still drawn
-        // would hold the card at a wrong height for a frame.
-        if (this.measureSplits(card, scale)) {
-            this.fillRows(card, scale);
-        }
-    }
-
-    /**
-     * Splits only what doesn't fit: the tabs go one to a row when a count or a label wouldn't fit its third whole, and a
-     * sighting's count and time go under its texts when they wouldn't fit beside them, each text whole on one line.
-     * Wrapped texts are measured on one line, each row held to its drawn height meanwhile, so nothing moves. The room is
-     * each part's drawn width in fractions of a pixel, as clientWidth's whole pixels can promise more room than there is,
-     * and every drawn width is unscaled to compare with the layout's pixels. Returns false when the layout changed.
-     */
-    private measureSplits(card: HTMLElement, scale: number): boolean {
-        const width = (element: Element | null) => textWidth(element) / scale;
-        let changed = false;
-        const tabs = card.querySelector<HTMLElement>(".tabs");
-        if (tabs) {
-            const needs = [...tabs.querySelectorAll(".tab")].map((tab) =>
-                Math.max(width(tab.querySelector(".count")), width(tab.querySelector(".label"))),
-            );
-            const split = !tabsFit(tabs.getBoundingClientRect().width / scale, needs);
-            if (split !== this.tabsSplit) {
-                this.tabsSplit = split;
-                changed = true;
-            }
-        }
-        const rows = [...card.querySelectorAll<HTMLElement>(".row[data-key]")];
-        const heights = rows.map((row) => getComputedStyle(row).height);
-        rows.forEach((row, index) => (row.style.height = heights[index]));
-        card.classList.add("measuring");
-        const split = new Set<string>();
-        for (const row of rows) {
-            const texts = Math.max(0, ...[...row.querySelectorAll(".main > *")].map(width));
-            const side = Math.max(0, ...[...row.querySelectorAll(".side > *")].map(width));
-            if (!sideFits(row.getBoundingClientRect().width / scale, texts, side) && row.dataset.key) {
-                split.add(row.dataset.key);
-            }
-        }
-        card.classList.remove("measuring");
-        rows.forEach((row) => (row.style.height = ""));
-        // Only the rows drawn now are measured: a row of another tab keeps its last split until it is drawn again.
-        const drawn = new Set(rows.map((row) => row.dataset.key));
-        const kept = [...this.splitRows].filter((key) => !drawn.has(key));
-        const next = new Set([...kept, ...split]);
-        if (next.size !== this.splitRows.size || [...next].some((key) => !this.splitRows.has(key))) {
-            this.splitRows = next;
-            changed = true;
-        }
-        return !changed;
-    }
-
-    /**
-     * In a sections view whose rows are left automatic, the card takes the whole rows its content needs, or the half rows
-     * with `row_step: half`, so the cards under it stay on the rows, up to the limit of a card that grows up to one. The
-     * room left over goes under the header, or above
-     * the message when the area isn't found.
-     */
-    private fillRows(card: HTMLElement, scale: number): void {
-        const limit = fillLimit(this.config ?? {}, this.layout, this.minimumHeight());
-        const held = !limit && Boolean(heightStyle(this.config ?? {}, this.layout, this.minimumHeight()));
-        if (!limit && !held) {
-            this.filled = 0;
-            this.spare = 0;
-            return;
-        }
-        // From the card's top to the end of its own last part, never its own height, which is the min-height set here, and
-        // never an element a theme adds to it.
-        const parts = card.querySelectorAll<HTMLElement>(":scope > .header, :scope > .tabs, :scope > .scroll > *, :scope > .message");
-        const last = parts[parts.length - 1];
-        if (!last) {
-            return;
-        }
-        const style = getComputedStyle(card);
-        // The drawn distance unscaled, as the padding, border and scroll added to it are the layout's. However far a held
-        // card's list is scrolled.
-        const drawn = (last.getBoundingClientRect().bottom - card.getBoundingClientRect().top) / scale;
-        let content =
-            drawn +
-            (card.querySelector<HTMLElement>(":scope > .scroll")?.scrollTop ?? 0) +
-            px(style.paddingBottom) +
-            px(style.borderBottomWidth);
-        // The spare room as drawn now: under the header, or above the message.
-        const header = card.querySelector<HTMLElement>(":scope > .header");
-        const message = card.querySelector<HTMLElement>(":scope > .message");
-        if (header) {
-            content -= px(getComputedStyle(header).paddingBottom);
-        } else if (message) {
-            content -= px(getComputedStyle(message).paddingTop);
-        }
-        // Held to a height, less than a row to spare goes where it does on filled rows, and more under the list.
-        if (held) {
-            const spare = heldSpare(card.getBoundingClientRect().height / scale, content);
-            if (this.filled || spare !== this.spare) {
-                this.filled = 0;
-                this.spare = spare;
-            }
-            return;
-        }
-        const filled = filledHeight(content, this.config ?? {}, limit);
-        const spare = spareRoom(filled, content);
-        if (filled !== this.filled || spare !== this.spare) {
-            this.filled = filled;
-            this.spare = spare;
-        }
     }
 
     private numberFormat(): NumberFormat {
@@ -578,400 +764,7 @@ export class BirdsNearbyCard extends LitElement {
     }
 
     static get styles(): CSSResultGroup {
-        return [
-            css`
-                /* 11 px of padding and the border, top and bottom, make 24 px, so the parts on the 32 px step end on the rows. */
-                ha-card {
-                    /* ha-card's own transition covers every property, so a change in the rows filled would animate. */
-                    transition: none;
-                    container-type: inline-size;
-                    box-sizing: border-box;
-                    overflow: hidden;
-                    padding: 11px 0;
-                    font-variant-numeric: tabular-nums;
-                }
-
-                ha-card.held {
-                    display: flex;
-                    flex-direction: column;
-                }
-
-                ha-card.held > * {
-                    flex: none;
-                }
-
-                /* The list is inset from the card's edges, its rows rounded, so a scrollbar has a margin of its own. */
-                .scroll {
-                    margin: 0 8px;
-                }
-
-                /* Held, the list keeps the scrollbar's room whether it scrolls or not, as room that came with the scrolling
-                would put a sighting's count and time under its texts, and keep the card scrolling. The same room on the
-                left keeps the rows in the middle, and the scrollbar is 4 px from the card's edge. */
-                ha-card.held > .scroll {
-                    flex: 1 1 auto;
-                    min-height: 0;
-                    margin: 0 4px;
-                    overflow-y: auto;
-                    scrollbar-width: thin;
-                    scrollbar-gutter: stable both-edges;
-                }
-
-                /* Each line half a row, and the room a whole row leaves over above it. */
-                .message {
-                    padding: var(--spare, 0px) 16px 0;
-                    line-height: 32px;
-                    color: var(--secondary-text-color);
-                }
-
-                button {
-                    padding: 0;
-                    border: none;
-                    background: none;
-                    color: inherit;
-                    font: inherit;
-                    text-align: inherit;
-                    cursor: pointer;
-                }
-
-                /* Each line of the header is half a row, and the room a whole row leaves over goes under it. Padding, not a
-                margin, which would collapse into a neighbour's. */
-                .header {
-                    display: flex;
-                    flex-wrap: wrap;
-                    align-items: flex-start;
-                    justify-content: space-between;
-                    column-gap: 12px;
-                    padding: 0 16px var(--spare, 0px);
-                    line-height: 32px;
-                }
-
-                .title {
-                    min-width: 0;
-                    font-size: var(--ha-font-size-l, 18px);
-                    overflow-wrap: anywhere;
-                }
-
-                /* On the title's baseline, moved there rather than aligned by it: two sizes on one baseline would make the
-                header a pixel taller than its half row. */
-                .area {
-                    position: relative;
-                    top: 2px;
-                    min-width: 0;
-                    color: var(--secondary-text-color);
-                    font-size: var(--ha-font-size-s, 12px);
-                    overflow-wrap: anywhere;
-                }
-
-                /* Held to a height, the header keeps to one line, its texts cut short with their whole text as a tooltip. */
-                ha-card.held .header {
-                    flex-wrap: nowrap;
-                }
-
-                ha-card.held .title,
-                ha-card.held .area {
-                    white-space: nowrap;
-                    overflow: hidden;
-                    text-overflow: ellipsis;
-                }
-
-                /* Side by side the tabs are a row: a 56 px tile, 7 px and the line under them. One to a row, each is half a row. */
-                .tabs {
-                    display: grid;
-                    grid-template-columns: repeat(3, minmax(0, 1fr));
-                    gap: 8px;
-                    padding: 0 16px 7px;
-                    border-bottom: 1px solid var(--divider-color);
-                }
-
-                .tab {
-                    box-sizing: border-box;
-                    display: flex;
-                    flex-direction: column;
-                    align-items: center;
-                    justify-content: center;
-                    height: 56px;
-                    padding: 0 4px;
-                    border-radius: var(--ha-card-border-radius, 12px);
-                    background: rgba(var(--rgb-primary-text-color, 33, 33, 33), 0.06);
-                    text-align: center;
-                }
-
-                /* The chosen tab is shaded, so the focus ring below stays a ring of its own. */
-                .tab.on {
-                    background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.2);
-                    box-shadow: inset 0 -2px 0 var(--primary-color);
-                }
-
-                /* Inside the edges, as the list scrolls and the card clips: an outer ring would lose its sides. */
-                button:focus-visible {
-                    outline: 2px solid var(--primary-color);
-                    outline-offset: -2px;
-                }
-
-                /* The count is the same size side by side and one to a row, so it measures the same either way. */
-                .tab .count {
-                    font-size: 22px;
-                    line-height: 28px;
-                }
-
-                .tab.notable .count {
-                    color: var(--warning-color, #ffa600);
-                }
-
-                /* Whole on one line: the tabs go one to a row before a label is cut, and only a card narrower than its least is. */
-                .tab .label {
-                    max-width: 100%;
-                    color: var(--secondary-text-color);
-                    font-size: var(--ha-font-size-s, 12px);
-                    line-height: 16px;
-                    white-space: nowrap;
-                    overflow: hidden;
-                    text-overflow: ellipsis;
-                }
-
-                /* One to a row when a count or a label wouldn't fit its third, as measured: 24 px each and 8 px under it. */
-                .tabs.split {
-                    grid-template-columns: minmax(0, 1fr);
-                }
-
-                .tabs.split .tab {
-                    flex-direction: row;
-                    align-items: baseline;
-                    justify-content: flex-start;
-                    gap: 8px;
-                    height: 24px;
-                    padding: 0 12px;
-                    text-align: start;
-                }
-
-                .tabs.split .tab .count {
-                    min-width: 2.5em;
-                    line-height: 24px;
-                }
-
-                .tabs.split .tab .label {
-                    line-height: 24px;
-                }
-
-                /* A line between the rows that takes no room of its own, so each row stays on the step, inset to the texts. */
-                .row,
-                .detail {
-                    background: linear-gradient(var(--divider-color), var(--divider-color)) center bottom / calc(100% - 16px) 1px no-repeat;
-                }
-
-                .row {
-                    box-sizing: border-box;
-                    display: grid;
-                    grid-template-columns: auto minmax(0, 1fr) auto;
-                    align-items: center;
-                    gap: 0 12px;
-                    width: 100%;
-                    min-height: 64px;
-                    padding: 6px 8px;
-                    border-radius: 8px;
-                }
-
-                button.row:hover {
-                    background-color: rgba(var(--rgb-primary-color, 3, 169, 244), 0.08);
-                }
-
-                .opened > .row {
-                    background-image: none;
-                }
-
-                .thumbnail {
-                    flex: none;
-                    width: 48px;
-                    height: 48px;
-                    border-radius: 4px;
-                    object-fit: cover;
-                    background: rgba(var(--rgb-primary-text-color, 33, 33, 33), 0.08);
-                }
-
-                .thumbnail.none {
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    color: var(--state-icon-color);
-                }
-
-                .main {
-                    display: flex;
-                    flex-direction: column;
-                    min-width: 0;
-                }
-
-                /* A sighting's three lines and its padding make a row. */
-                .name {
-                    font-weight: var(--ha-font-weight-medium, 500);
-                    line-height: 20px;
-                    overflow-wrap: anywhere;
-                }
-
-                .name::first-letter {
-                    text-transform: uppercase;
-                }
-
-                .scientific {
-                    color: var(--secondary-text-color);
-                    font-size: var(--ha-font-size-s, 12px);
-                    font-style: italic;
-                    line-height: 16px;
-                    overflow-wrap: anywhere;
-                }
-
-                .place {
-                    color: var(--secondary-text-color);
-                    font-size: var(--ha-font-size-s, 12px);
-                    line-height: 16px;
-                    overflow-wrap: anywhere;
-                }
-
-                /* Beside the texts only while it fits whole, as measured, so it never wraps there. */
-                .side {
-                    display: flex;
-                    flex-direction: column;
-                    align-items: flex-end;
-                    text-align: end;
-                    white-space: nowrap;
-                    color: var(--secondary-text-color);
-                    font-size: var(--ha-font-size-s, 12px);
-                    line-height: 16px;
-                }
-
-                .amount {
-                    color: var(--primary-text-color);
-                    font-size: var(--ha-font-size-m, 14px);
-                    line-height: 20px;
-                }
-
-                /* Under the texts when it wouldn't fit beside them, as measured: three half rows, unless a text wraps unheld. */
-                .row.split {
-                    grid-template-columns: auto minmax(0, 1fr);
-                    align-items: start;
-                    min-height: 96px;
-                }
-
-                .row.split .side {
-                    grid-column: 2;
-                    flex-direction: row;
-                    flex-wrap: wrap;
-                    align-items: baseline;
-                    gap: 0 8px;
-                    text-align: start;
-                    white-space: normal;
-                }
-
-                /* Held, the count and time under the texts share one line too, so a split row is always its three half rows. */
-                ha-card.held .row.split .side {
-                    flex-wrap: nowrap;
-                    min-width: 0;
-                }
-
-                ha-card.held .row.split .side > * {
-                    min-width: 0;
-                }
-
-                /* Held to a height, a sighting's texts keep to one line, cut short with their whole text as a tooltip. */
-                ha-card.held .row .main > *,
-                ha-card.held .row .side > *,
-                ha-card.held .before {
-                    white-space: nowrap;
-                    overflow: hidden;
-                    text-overflow: ellipsis;
-                }
-
-                /* While measuring, each text is laid out on one line, whole, as it would be with room enough. */
-                ha-card.measuring .row .main > *,
-                ha-card.measuring .row .side > * {
-                    white-space: nowrap;
-                }
-
-                /* At the top of the name's line, 16 px in its 20, so a badge never makes the line, and the row, taller. */
-                /* The capitals centred in the badge, their baseline on a whole pixel, 12 px down its 16. */
-                .badge {
-                    display: inline-block;
-                    box-sizing: border-box;
-                    height: 16px;
-                    margin-top: 2px;
-                    margin-left: 2px;
-                    padding: calc(12px - 1cap) 6px 0;
-                    text-box: trim-both cap alphabetic;
-                    border-radius: 8px;
-                    font-size: 11px;
-                    font-weight: var(--ha-font-weight-normal, 400);
-                    line-height: 16px;
-                    vertical-align: top;
-                }
-
-                .badge.notable {
-                    background: var(--warning-color, #ffa600);
-                    color: var(--primary-background-color, #fff);
-                }
-
-                /* Its border takes a pixel of the padding, so the baseline stays at 12. */
-                .badge.unreviewed {
-                    padding-top: calc(11px - 1cap);
-                    border: 1px solid var(--secondary-text-color);
-                    color: var(--secondary-text-color);
-                }
-
-                .badge.threatened {
-                    background: var(--error-color, #db4437);
-                    color: var(--primary-background-color, #fff);
-                }
-
-                .detail {
-                    padding: 0 8px 12px;
-                }
-
-                .picture {
-                    display: block;
-                    width: 100%;
-                    max-height: 260px;
-                    object-fit: cover;
-                    border-radius: 4px;
-                }
-
-                .credit {
-                    margin-top: 4px;
-                    color: var(--secondary-text-color);
-                    font-size: 11px;
-                    overflow-wrap: anywhere;
-                }
-
-                .links {
-                    display: flex;
-                    flex-wrap: wrap;
-                    justify-content: space-between;
-                    gap: 4px 12px;
-                    margin-top: 6px;
-                    color: var(--secondary-text-color);
-                    font-size: var(--ha-font-size-s, 12px);
-                }
-
-                .links a {
-                    color: var(--primary-color);
-                }
-
-                /* Half a row over the species seen before the installation, and a line that wraps adds half a row. */
-                .before {
-                    padding: 0 8px;
-                    line-height: 32px;
-                    color: var(--secondary-text-color);
-                    font-size: var(--ha-font-size-s, 12px);
-                    font-weight: var(--ha-font-weight-medium, 500);
-                }
-
-                .empty {
-                    padding: 0 8px;
-                    line-height: 32px;
-                    color: var(--secondary-text-color);
-                }
-            `,
-            fadeStyles,
-        ];
+        return [lookHeader, lookScroll, lookLine, fadeStyles, cardStyles];
     }
 }
 

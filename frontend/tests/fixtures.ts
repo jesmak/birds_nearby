@@ -30,7 +30,7 @@ export function sighting(fields: Partial<Sighting> = {}): Sighting {
     };
 }
 
-const NOTABLE: Sighting[] = [
+export const NOTABLE: Sighting[] = [
     sighting({
         species_code: "palhar1",
         name: "arosuohaukka",

@@ -52,6 +52,40 @@ export function yearSpecies(species: YearSpecies[]): { dated: YearSpecies[]; bef
     };
 }
 
+/** A month of the year list: the species first seen in it, newest first, keyed by its year and month ("2026-12"). */
+export interface YearMonth {
+    key: string;
+    species: YearSpecies[];
+}
+
+/** The year list's dated species by the month each was first seen, the newest month first. */
+export function yearMonths(dated: YearSpecies[]): YearMonth[] {
+    const months = new Map<string, YearSpecies[]>();
+    for (const item of dated) {
+        const key = item.first_seen!.slice(0, 7);
+        months.set(key, [...(months.get(key) ?? []), item]);
+    }
+    return [...months.entries()].sort(([a], [b]) => b.localeCompare(a)).map(([key, species]) => ({ key, species }));
+}
+
+/** A month's name in the viewer's language, "joulukuu" for "2026-12". */
+export function monthName(key: string, language: string): string {
+    const [year, month] = key.split("-").map(Number);
+    return new Intl.DateTimeFormat(language, { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(year, month - 1, 1)));
+}
+
+/** What the card's line shows: the newest notable sighting, else the species most lately first seen this year. */
+export type Newest = { kind: "notable"; sighting: Sighting } | { kind: "first"; species: YearSpecies };
+
+export function newestOf(notable: Sighting[] | undefined, year: YearSpecies[] | undefined): Newest | undefined {
+    const sighting = [...(notable ?? [])].sort((a, b) => b.observed.localeCompare(a.observed))[0];
+    if (sighting) {
+        return { kind: "notable", sighting };
+    }
+    const species = yearSpecies(year ?? []).dated[0];
+    return species ? { kind: "first", species } : undefined;
+}
+
 /** The viewer's language and Home Assistant's number format setting, from the user's profile. */
 export interface NumberFormat {
     language: string;
