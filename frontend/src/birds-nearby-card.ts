@@ -44,7 +44,7 @@ import {
     yearMonths,
     yearSpecies,
 } from "./sightings";
-import type { NumberFormat } from "./sightings";
+import type { Newest, NumberFormat } from "./sightings";
 import { cardStyles } from "./styles";
 import type { BirdsNearbyCardConfig, Sighting, YearSpecies } from "./types";
 
@@ -58,6 +58,11 @@ interface CardRegistration {
 
 /** Under this width of card its padding is 12 px rather than 16. */
 const NARROW_PX = 400;
+/** How far the line's popup keeps from the card, and from the window's edge. */
+const TIP_GAP_PX = 6;
+const TIP_EDGE_PX = 8;
+/** The least height the popup's content is given, however little room the window has. */
+const TIP_LEAST_PX = 120;
 
 /** Room for a measure read in fractions of a pixel, smaller than the 1/64 px a browser lays out in. */
 const SLACK_PX = 0.01;
@@ -95,6 +100,9 @@ export class BirdsNearbyCard extends LitElement {
     @state() private narrow = false;
     /** How the line's rest fit at the last measure. */
     @state() private lineFit: LineFit = { rest: "words", label: true };
+    /** The line's popup: shown by a hover or focus, or pinned by a click. */
+    @state() private tip: "shown" | "pinned" | undefined;
+    @state() private tipAbove = false;
     /** Whether a fold is sliding, which hides the scrollbar's thumb, as it would change size on every frame. */
     @state() private sliding = false;
     /** The viewer's day at the last redraw: a date of an earlier year is written with its year from New Year on. */
@@ -136,6 +144,7 @@ export class BirdsNearbyCard extends LitElement {
         this.resizes?.disconnect();
         this.observed = undefined;
         cancelAnimationFrame(this.frame ?? 0);
+        this.closeTip();
     }
 
     public static getConfigElement(): HTMLElement {
@@ -592,8 +601,9 @@ export class BirdsNearbyCard extends LitElement {
     // ---- The line ----
 
     /**
-     * One row: the newest notable sighting by name, else the species most lately first seen this year, with what it is,
-     * its date and its picture at the right. The disc is in the warning colour while there are notable sightings.
+     * One row: the newest notable sighting by name, else the species most lately first seen this year, with where it was
+     * seen under it, and what it is, its date and its picture at the right. The disc is in the warning colour while there
+     * are notable sightings. The date and the picture open a popup with all there is to know of the bird.
      */
     private line(hass: HomeAssistant, sensors: Partial<Record<SensorKey, string>> | undefined): TemplateResult {
         const icon = this.config?.icon || "mdi:bird";
@@ -601,10 +611,14 @@ export class BirdsNearbyCard extends LitElement {
         const disc = html`<span class="look-disc" style=${notableCount > 0 ? "--look-state: var(--warning-color, #ffa600)" : ""}
             ><ha-icon icon=${icon}></ha-icon
         ></span>`;
-        const card = (main: string, rest: TemplateResult | typeof nothing = nothing, tone = "") =>
+        const card = (main: string, rest: TemplateResult | typeof nothing = nothing, tone = "", place = "") =>
             html`<ha-card class="line" lang=${this.textLanguage()}>
-                <div class="look-line look-fit-${this.lineFit.rest}">
-                    ${disc}<span class="look-line-main ${tone}" title=${main}>${main}</span>${rest}
+                <div class="look-line look-fit-${this.lineFit.rest} ${place ? "placed" : ""}">
+                    ${disc}<span class="line-texts"
+                        ><span class="look-line-main ${tone}" title=${main}>${main}</span>${
+                            place ? html`<span class="line-place" title=${place}>${place}</span>` : nothing
+                        }</span
+                    >${rest}
                 </div>
             </ha-card>`;
         if (!sensors) {
@@ -621,16 +635,153 @@ export class BirdsNearbyCard extends LitElement {
         }
         const today = localToday();
         const language = this.language();
+        // A species first seen this year is placed where it was seen last, the newest sighting the recent list has of it.
+        const sighting =
+            newest.kind === "notable"
+                ? newest.sighting
+                : listOf<Sighting>(hass, sensors.recent, "species")?.find((item) => item.species_code === newest.species.species_code);
         const [species, what, date] =
             newest.kind === "notable"
                 ? [newest.sighting, this.text("row.notable"), formatDay(newest.sighting.observed, language, today)]
                 : [newest.species, this.text("line.first_of_year"), formatDay(newest.species.first_seen!, language, today)];
-        return card(
-            species.name,
-            html`${lineRest([{ long: what, short: date, icon: newest.kind === "notable" ? "mdi:star" : "mdi:calendar-star" }, { long: date }], this.lineFit)}
-            ${this.thumbnail(species.picture, "line-picture")}`,
-            "species",
-        );
+        const parts = html`${lineRest(
+            [{ long: what, short: date, icon: newest.kind === "notable" ? "mdi:star" : "mdi:calendar-star" }, { long: date }],
+            this.lineFit,
+        )}
+        ${this.thumbnail(species.picture, "line-picture")}`;
+        const rest = html`<button
+                class="line-tip-target ${this.tip === "pinned" ? "open" : ""}"
+                aria-expanded=${this.tip === "pinned" ? "true" : "false"}
+                aria-label=${`${species.name}, ${what} ${date}`}
+                @pointerenter=${() => !this.tip && (this.tip = "shown")}
+                @pointerleave=${() => this.tip === "shown" && (this.tip = undefined)}
+                @focus=${(event: FocusEvent) => (event.target as HTMLElement).matches(":focus-visible") && !this.tip && (this.tip = "shown")}
+                @blur=${() => this.tip === "shown" && (this.tip = undefined)}
+                @click=${this.tipClick}
+            >
+                ${parts}
+            </button>
+            ${this.tipBox(newest, sighting)}`;
+        return card(species.name, rest, "species", sighting ? placeOf(sighting, this.numberFormat()) : "");
+    }
+
+    /**
+     * The line's popup: the bird's picture and its credit, its name, what it is, and its sighting as a panel: the notable
+     * one, or for a first of the year the newest one the recent list has, named as such. Its page on eBird last.
+     */
+    private tipBox(newest: Newest, sighting: Sighting | undefined): TemplateResult {
+        const language = this.language();
+        const today = localToday();
+        const species = newest.kind === "notable" ? newest.sighting : newest.species;
+        const facts =
+            newest.kind === "notable"
+                ? [
+                      [this.text("row.notable"), newest.sighting.reviewed === false ? this.text("row.unreviewed") : ""]
+                          .filter(Boolean)
+                          .join(", "),
+                  ]
+                : [
+                      `${this.text("line.first_of_year")} ${formatDay(newest.species.first_seen!, language, today)}`,
+                      newest.species.last_year
+                          ? this.text("year.last_year").replace("{date}", formatDay(newest.species.last_year, language, today))
+                          : "",
+                  ];
+        // Any status the sighting has, where the rows show only a threatened one.
+        if (sighting?.iucn_status) {
+            facts.push(`IUCN ${sighting.iucn_status}`);
+        }
+        const clock = sighting ? formatClock(sighting.observed, language) : null;
+        const reports = sighting?.reports;
+        return html`<div class="tip ${this.tip ?? ""} ${this.tipAbove ? "above" : ""}" ?hidden=${!this.tip} role="tooltip">
+            <div class="tip-in look-scroll">
+                ${
+                    species.picture
+                        ? html`<img class="tip-picture" src=${species.picture} alt="" loading="lazy" />
+                              ${species.picture_credit ? html`<div class="credit">${species.picture_credit}</div>` : nothing}`
+                        : nothing
+                }
+                <div class="tip-title">
+                    <ha-icon icon=${newest.kind === "notable" ? "mdi:star" : "mdi:calendar-star"}></ha-icon><span>${species.name}</span>
+                </div>
+                ${species.scientific_name ? html`<div class="tip-text scientific">${species.scientific_name}</div>` : nothing}
+                ${facts.filter(Boolean).map((fact) => html`<div class="tip-text">${fact}</div>`)}
+                ${
+                    sighting
+                        ? html`<div class="tip-panel">
+                              ${newest.kind === "first" ? html`<div class="tip-panel-name">${this.text("line.latest")}</div>` : nothing}
+                              <div>
+                                  ${[formatDay(sighting.observed, language, today), clock].filter(Boolean).join(" ")},
+                                  ${this.amount(sighting.count)}
+                              </div>
+                              <div>${placeOf(sighting, this.numberFormat())}</div>
+                              ${
+                                  reports
+                                      ? html`<div>
+                                            ${this.text(reports === 1 ? "row.reports_one" : "row.reports_other").replace(
+                                                "{count}",
+                                                formatNumber(reports, this.numberFormat()),
+                                            )}
+                                        </div>`
+                                      : nothing
+                              }
+                          </div>`
+                        : nothing
+                }
+                <a
+                    class="tip-link"
+                    href=${sighting?.url ?? `https://ebird.org/species/${species.species_code}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >${this.text("row.ebird")}</a
+                >
+            </div>
+        </div>`;
+    }
+
+    /** A click or a tap on the date and the picture pins the popup, so its link takes clicks, or closes it again. */
+    private readonly tipClick = (event: MouseEvent): void => {
+        event.stopPropagation();
+        if (this.tip === "pinned") {
+            this.closeTip();
+            return;
+        }
+        this.tip = "pinned";
+        document.addEventListener("click", this.outsideClick, true);
+    };
+
+    private closeTip(): void {
+        this.tip = undefined;
+        document.removeEventListener("click", this.outsideClick, true);
+    }
+
+    /** A click anywhere else on the page closes a pinned popup. */
+    private readonly outsideClick = (event: MouseEvent): void => {
+        if (!event.composedPath().includes(this)) {
+            this.closeTip();
+        }
+    };
+
+    /**
+     * The popup under the line, or over it where the window has no room below and more above. It is never taller than the
+     * room on its side, and scrolls past that, so it stays inside the window.
+     */
+    private placeTip(card: HTMLElement): void {
+        const tip = card.querySelector<HTMLElement>(".tip");
+        const inner = tip?.querySelector<HTMLElement>(".tip-in");
+        if (!tip || !inner || !this.tip) {
+            return;
+        }
+        const box = card.getBoundingClientRect();
+        const below = window.innerHeight - box.bottom - TIP_GAP_PX - TIP_EDGE_PX;
+        const over = box.top - TIP_GAP_PX - TIP_EDGE_PX;
+        // The box's own padding and border, around its content's full height, which a scroll height gives whatever the cap.
+        const frame = tip.offsetHeight - inner.clientHeight;
+        const above = inner.scrollHeight + frame > below && over > below;
+        inner.style.maxHeight = `${Math.max((above ? over : below) - frame, TIP_LEAST_PX)}px`;
+        markBar(this, inner);
+        if (above !== this.tipAbove) {
+            this.tipAbove = above;
+        }
     }
 
     // ---- Measuring ----
@@ -649,7 +800,9 @@ export class BirdsNearbyCard extends LitElement {
                 return;
             }
             this.fit();
-            if (!this.isLine()) {
+            if (this.isLine()) {
+                this.placeTip(card);
+            } else {
                 markBar(this, card.querySelector<HTMLElement>(".look-scroll"));
                 this.fillRows(card);
             }

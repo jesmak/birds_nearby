@@ -229,7 +229,9 @@ the observer typed, often an address, so it isn't shown.
 The integration comes with a dashboard card for one area. Its notable sightings, recent species and year list are the
 choices of a segmented control, each with its count, and under it is the chosen list. The card opens on the notable
 sightings when there are any, otherwise on the recent species. As a line, the card is a single row with the newest
-notable sighting, or with the species most lately seen for the first time this year.
+notable sighting, or with the species most lately seen for the first time this year, and where it was seen under its
+name. For a first of the year that is its latest sighting in the recent species. Hovering over the date and the
+picture, or tapping them, opens a popup with the bird's picture, what it is and its sighting, and its page on eBird.
 
 The integration serves the card itself and adds it to the dashboards' resources when it starts, so the card is always
 the integration's own version. With the resources set in YAML (`resource_mode: yaml`), it can't add or update itself,

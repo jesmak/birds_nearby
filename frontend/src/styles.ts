@@ -586,10 +586,158 @@ export const cardStyles = css`
 
     /* ---- The line ---- */
 
+    /* Not clipped, as its popup opens under it or over it. Its texts cut themselves short. */
     ha-card.line {
+        position: relative;
         box-sizing: border-box;
         height: 56px;
+        overflow: visible;
+    }
+
+    /* The bird's name and, under it, where it was seen, which takes the first claim on the room as the name alone would. */
+    .line-texts {
+        flex: 0 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .line-texts .look-line-main {
+        display: block;
+    }
+
+    /* Two lines in a line of 56 px: 10 px around them rather than 12, the name on 20 px and its place on 16. */
+    .look-line.placed {
+        padding-block: 10px;
+    }
+
+    .look-line.placed .look-line-main {
+        line-height: 20px;
+    }
+
+    .line-place {
+        min-width: 0;
         overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 12px;
+        line-height: 16px;
+        color: var(--secondary-text-color);
+    }
+
+    /* The date and the picture, which open the popup. They take the room the texts leave, as the rest alone did. */
+    .line-tip-target {
+        flex: 1 1 0;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 10px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 6px;
+        background: none;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+    }
+
+    .line-tip-target:focus-visible {
+        outline: 2px solid var(--primary-color);
+        outline-offset: 1px;
+    }
+
+    /* The tooltip's box, as the other cards' popups: the picture at its width, the name, what the bird is, and its sighting. */
+    .tip {
+        position: absolute;
+        z-index: 3;
+        right: 6px;
+        top: calc(100% + 6px);
+        width: min(300px, calc(100% - 12px));
+        box-sizing: border-box;
+        padding: 8px;
+        border-radius: 8px;
+        font-size: 11px;
+        line-height: 15px;
+        color: var(--primary-text-color);
+        background: var(--card-background-color, #fff);
+        border: 1px solid var(--divider-color);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        pointer-events: none;
+    }
+
+    .tip.above {
+        top: auto;
+        bottom: calc(100% + 6px);
+    }
+
+    .tip[hidden] {
+        display: none;
+    }
+
+    .tip.pinned {
+        pointer-events: auto;
+    }
+
+    /* It scrolls when the window has too little room for it, the bar in the middle of the box's padding. */
+    .tip-in {
+        --look-pad: 8px;
+    }
+
+    .tip-picture {
+        display: block;
+        width: 100%;
+        max-height: 180px;
+        object-fit: cover;
+        border-radius: 6px;
+    }
+
+    .tip-in .credit {
+        margin-bottom: 8px;
+    }
+
+    .tip-title {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 12px;
+        line-height: 16px;
+        font-weight: 600;
+        --mdc-icon-size: 13px;
+    }
+
+    .tip-title ha-icon {
+        display: flex;
+        flex: none;
+        color: var(--secondary-text-color);
+    }
+
+    .tip-title span::first-letter,
+    .tip-text::first-letter {
+        text-transform: uppercase;
+    }
+
+    .tip-text {
+        color: var(--secondary-text-color);
+    }
+
+    .tip-panel {
+        margin-top: 6px;
+        padding: 4px 8px;
+        border-radius: 6px;
+        background: color-mix(in srgb, var(--secondary-text-color) 6%, transparent);
+    }
+
+    .tip-panel-name {
+        font-weight: 600;
+    }
+
+    .tip-link {
+        display: inline-block;
+        margin-top: 6px;
+        color: var(--primary-color);
+        text-decoration: none;
     }
 
     .look-line-main.quiet {
@@ -611,6 +759,14 @@ export const cardStyles = css`
     }
 
     @media (hover: hover) {
+        .line-tip-target:hover .look-line-rest {
+            color: var(--primary-text-color);
+        }
+
+        .tip-link:hover {
+            text-decoration: underline;
+        }
+
         .row:hover::after {
             background: color-mix(in srgb, var(--secondary-text-color) 12%, transparent);
         }

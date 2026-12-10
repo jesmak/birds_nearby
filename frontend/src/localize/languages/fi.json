@@ -40,7 +40,8 @@
         "last_year": "Viime vuonna {date}"
     },
     "line": {
-        "first_of_year": "vuoden ensimmäinen"
+        "first_of_year": "vuoden ensimmäinen",
+        "latest": "Viimeisin havainto"
     },
     "editor": {
         "device": "Alue",

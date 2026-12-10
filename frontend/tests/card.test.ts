@@ -501,6 +501,59 @@ describe("birds-nearby-card", () => {
             expect(text(root(await card(hass(lists), { layout: "line" })).querySelector(".look-line-main.quiet"))).toBe(message);
         });
 
+        it("puts where the bird was seen under its name, for a first of the year where the recent list last has it", async () => {
+            const notable = await card(hass(), { layout: "line" });
+            expect(text(root(notable).querySelector(".line-place"))).toBe("Esimerkkilahti, 3,2 km koilliseen");
+            expect(root(notable).querySelector(".look-line")?.classList.contains("placed")).toBe(true);
+            const first = await card(hass({ notable: [] }), { layout: "line" });
+            expect(text(root(first).querySelector(".line-place"))).toBe("Esimerkkilahti, 3,2 km koilliseen");
+            // A species the recent list no longer has is a name alone.
+            const gone = await card(hass({ notable: [], recent: [] }), { layout: "line" });
+            expect(root(gone).querySelector(".line-place")).toBeNull();
+            expect(root(gone).querySelector(".look-line")?.classList.contains("placed")).toBe(false);
+        });
+
+        it("tells all there is of the bird in a popup that a hover on its date shows and a click pins", async () => {
+            const element = await card(hass(), { layout: "line" });
+            const tip = () => root(element).querySelector<HTMLElement>(".tip")!;
+            const target = () => root(element).querySelector<HTMLElement>(".line-tip-target")!;
+            expect(tip().hidden).toBe(true);
+            target().dispatchEvent(new PointerEvent("pointerenter"));
+            await element.updateComplete;
+            expect(tip().hidden).toBe(false);
+            expect(tip().querySelector(".tip-picture")?.getAttribute("src")).toBe("https://upload.wikimedia.org/palhar1.jpg");
+            expect(text(tip().querySelector(".tip-title"))).toBe("arosuohaukka");
+            expect([...tip().querySelectorAll(".tip-text")].map(text)).toEqual([
+                "Circus macrourus",
+                "huomionarvoinen, tarkastamaton",
+                "IUCN NT",
+            ]);
+            expect([...tip().querySelectorAll(".tip-panel > div")].map(text)).toEqual([
+                "29.10. 14.05, 1 yks.",
+                "Esimerkkilahti, 3,2 km koilliseen",
+                "3 havaintoerää 30 päivässä",
+            ]);
+            expect(tip().querySelector("a.tip-link")?.getAttribute("href")).toBe("https://ebird.org/species/palhar1");
+            target().dispatchEvent(new PointerEvent("pointerleave"));
+            await element.updateComplete;
+            expect(tip().hidden).toBe(true);
+            target().click();
+            await element.updateComplete;
+            target().dispatchEvent(new PointerEvent("pointerleave"));
+            await element.updateComplete;
+            expect(tip().classList.contains("pinned")).toBe(true);
+            document.body.click();
+            await element.updateComplete;
+            expect(tip().hidden).toBe(true);
+        });
+
+        it("names a first of the year's sighting in its popup as the latest one", async () => {
+            const element = await card(hass({ notable: [] }), { layout: "line" });
+            const tip = root(element).querySelector<HTMLElement>(".tip")!;
+            expect([...tip.querySelectorAll(".tip-text")].map(text)).toEqual(["Circus macrourus", "vuoden ensimmäinen 29.10.", "IUCN NT"]);
+            expect(text(tip.querySelector(".tip-panel-name"))).toBe("Viimeisin havainto");
+        });
+
         it("is one row of a sections view, and of a masonry view", async () => {
             const element = await card(hass(), { layout: "line" });
             expect(element.getGridOptions()).toEqual({ columns: 12, min_columns: 6, rows: 1, min_rows: 1, max_rows: 1 });

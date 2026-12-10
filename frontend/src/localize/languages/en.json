@@ -40,7 +40,8 @@
         "last_year": "Last year {date}"
     },
     "line": {
-        "first_of_year": "first of the year"
+        "first_of_year": "first of the year",
+        "latest": "Latest sighting"
     },
     "editor": {
         "device": "Area",
