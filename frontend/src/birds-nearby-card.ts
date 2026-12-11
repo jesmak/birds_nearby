@@ -613,7 +613,7 @@ export class BirdsNearbyCard extends LitElement {
         ></span>`;
         const card = (main: string, rest: TemplateResult | typeof nothing = nothing, tone = "", place = "") =>
             html`<ha-card class="line" lang=${this.textLanguage()}>
-                <div class="look-line look-fit-${this.lineFit.rest} ${place ? "placed" : ""}">
+                <div class="look-line look-line-inset look-fit-${this.lineFit.rest} ${place ? "placed" : ""}">
                     ${disc}<span class="line-texts"
                         ><span class="look-line-main ${tone}" title=${main}>${main}</span>${
                             place ? html`<span class="line-place" title=${place}>${place}</span>` : nothing
