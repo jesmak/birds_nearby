@@ -2358,7 +2358,7 @@ var BirdsNearbyCard = class extends i4 {
   }
   shouldUpdate(changed) {
     const previous = changed.get("hass");
-    if (!this.config || !this.hass || changed.size > 1 || !changed.has("hass") || !previous || this.drawnOn !== localToday()) {
+    if (!this.observed || !this.config || !this.hass || changed.size > 1 || !changed.has("hass") || !previous || this.drawnOn !== localToday()) {
       return true;
     }
     if (previous.entities !== this.hass.entities || previous.devices !== this.hass.devices || previous.locale !== this.hass.locale || previous.language !== this.hass.language) {

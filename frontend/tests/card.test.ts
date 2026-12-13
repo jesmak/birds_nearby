@@ -54,6 +54,28 @@ describe("birds-nearby-card", () => {
         document.body.innerHTML = "";
     });
 
+    it("follows its size again after a move that also hands it a new hass", async () => {
+        const observed: Element[] = [];
+        vi.stubGlobal(
+            "ResizeObserver",
+            class {
+                observe = (element: Element) => observed.push(element);
+                unobserve = () => undefined;
+                disconnect = () => observed.splice(0);
+            },
+        );
+        const element = await card(hass());
+        vi.unstubAllGlobals();
+        const shown = element.shadowRoot!.querySelector("ha-card");
+        expect(observed).toContain(shown);
+        element.remove();
+        expect(observed).toHaveLength(0);
+        document.body.append(element);
+        element.hass = { ...element.hass! };
+        await element.updateComplete;
+        expect(observed).toContain(shown);
+    });
+
     it("shows the title, the area and the three lists with their counts as segments", async () => {
         const element = await card(hass());
         expect(text(root(element).querySelector(".look-title"))).toBe("Lintuhavainnot");
