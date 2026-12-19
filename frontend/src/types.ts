@@ -5,13 +5,15 @@ import type { SizeConfig } from "./list-size";
 export type Layout = "full" | "line";
 
 export interface BirdsNearbyCardConfig extends LovelaceCardConfig, SizeConfig {
-    /** The area's device, from the Birds Nearby integration. */
+    /** The area's device, from the Birds Nearby integration. Empty until chosen. */
     device: string;
     layout?: Layout;
     /** Replaces the card's title. A title of only spaces is none. */
     title?: string;
-    /** An icon in a disc before the title, and on the line in place of the bird. */
+    /** The icon in a disc before the title and on the line. Left out, a bird. Empty is none. */
     icon?: string;
+    /** Whether the icon is in the warning colour while there are notable sightings. On unless set to false. */
+    icon_color?: boolean;
     /** Hides the list's scrollbar, leaving its fading edges. */
     hide_scrollbar?: boolean;
     /** Whether the year list opens with its newest month open. On unless set to false. */

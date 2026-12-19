@@ -6,6 +6,7 @@ import { BirdsNearbyCardEditor } from "../src/editor";
 import type { HomeAssistant } from "../src/hass";
 import type { BirdsNearbyCardConfig, YearSpecies } from "../src/types";
 import { AREA, RECENT, SENSOR_IDS, YEAR, hass, sighting } from "./fixtures";
+import type { Lists } from "./fixtures";
 
 // The viewer's clock: the morning after the newest sighting but one.
 const NOW = new Date(2026, 9, 30, 9, 0);
@@ -25,6 +26,9 @@ function text(element: Element | null | undefined): string {
 }
 
 const root = (element: BirdsNearbyCard) => element.shadowRoot!;
+/** Each list's segment, in the order they are in. */
+const SEGMENT = { notable: ".look-segment:nth-child(1)", recent: ".look-segment:nth-child(2)", year_list: ".look-segment:nth-child(3)" };
+const iconOn = (element: BirdsNearbyCard) => root(element).querySelector(".look-disc ha-icon")?.getAttribute("icon") ?? undefined;
 const haCard = (element: BirdsNearbyCard) => root(element).querySelector<HTMLElement>("ha-card")!;
 
 /** Each row's name with the words of its badges, as a reader of the card sees them. */
@@ -81,7 +85,7 @@ describe("birds-nearby-card", () => {
         expect(text(root(element).querySelector(".look-title"))).toBe("Lintuhavainnot");
         expect(text(root(element).querySelector(".area.beside"))).toBe("Esimerkkilä");
         expect(text(root(element).querySelector(".area.under"))).toBe("Esimerkkilä");
-        expect([...root(element).querySelectorAll(".segment")].map((segment) => segment.getAttribute("aria-label"))).toEqual([
+        expect([...root(element).querySelectorAll(".look-segment")].map((segment) => segment.getAttribute("aria-label"))).toEqual([
             "Huomionarvoiset 1",
             "Viimeaikaiset 3",
             "Vuosilista 4",
@@ -91,34 +95,43 @@ describe("birds-nearby-card", () => {
     it("puts the notable count in the warning colour while there are notable sightings", async () => {
         expect(
             root(await card(hass()))
-                .querySelector(".segment.notable .segment-long b")
-                ?.classList.contains("warn"),
+                .querySelector(`${SEGMENT.notable} b`)
+                ?.classList.contains("look-warns"),
         ).toBe(true);
         document.body.innerHTML = "";
-        expect(root(await card(hass({ notable: [] }))).querySelector(".segment.notable b.warn")).toBeNull();
+        expect(root(await card(hass({ notable: [] }))).querySelector(".look-warns")).toBeNull();
     });
 
     it("puts an icon in a disc before the title, and has no header without a title or an icon", async () => {
-        const withIcon = await card(hass(), { icon: "mdi:binoculars" });
-        expect(root(withIcon).querySelector(".look-header .look-disc ha-icon")?.getAttribute("icon")).toBe("mdi:binoculars");
-        document.body.innerHTML = "";
-        const bare = await card(hass(), { title: " " });
+        expect(iconOn(await card(hass()))).toBe("mdi:bird");
+        expect(iconOn(await card(hass(), { icon: "mdi:binoculars", title: " " }))).toBe("mdi:binoculars");
+        const titled = await card(hass(), { icon: "" });
+        expect(root(titled).querySelector(".look-title")).not.toBeNull();
+        expect(iconOn(titled)).toBeUndefined();
+        const bare = await card(hass(), { title: " ", icon: "" });
         expect(root(bare).querySelector(".head")).toBeNull();
-        expect(root(bare).querySelector(".segments")).not.toBeNull();
+        expect(root(bare).querySelector(".look-segments")).not.toBeNull();
     });
 
+    it.each(["full", "line"] as const)(
+        "colours the icon of the %s card while there are notable sightings, unless told not to",
+        async (layout) => {
+            const warns = async (lists: Lists, config = {}) =>
+                root(await card(hass(lists), { layout, ...config }))
+                    .querySelector(".look-disc")!
+                    .classList.contains("warns");
+            expect(await warns({})).toBe(true);
+            expect(await warns({ notable: [] })).toBe(false);
+            expect(await warns({}, { icon_color: false })).toBe(false);
+        },
+    );
+
     it("opens on the notable sightings when there are any, otherwise on the recent ones", async () => {
-        expect(
-            root(await card(hass()))
-                .querySelector(".segment.on")
-                ?.classList.contains("notable"),
-        ).toBe(true);
+        const chosen = async (lists: Lists = {}) =>
+            text(root(await card(hass(lists))).querySelector(".look-segment.on .look-segment-name"));
+        expect(await chosen()).toBe("Huomionarvoiset");
         document.body.innerHTML = "";
-        expect(
-            root(await card(hass({ notable: [] })))
-                .querySelector(".segment.on")
-                ?.classList.contains("recent"),
-        ).toBe(true);
+        expect(await chosen({ notable: [] })).toBe("Viimeaikaiset");
     });
 
     it("writes a notable sighting with its badges, count and time", async () => {
@@ -133,13 +146,13 @@ describe("birds-nearby-card", () => {
 
     it("marks a recent species that is also notable, and a threatened one", async () => {
         const element = await card(hass());
-        await click(element, ".segment.recent");
+        await click(element, SEGMENT.recent);
         expect(rows(element)).toEqual(["mustarastas", "arosuohaukka huomionarvoinen", "haahka EN"]);
     });
 
     it("shows a count left empty as present, a personal location by its distance, and the bird for a missing picture", async () => {
         const element = await card(hass());
-        await click(element, ".segment.recent");
+        await click(element, SEGMENT.recent);
         const row = root(element).querySelectorAll(".row")[2];
         expect(text(row.querySelector(".place"))).toBe("12,5 km etelään");
         expect(text(row.querySelector(".side"))).toBe("läsnä 20.10.");
@@ -149,7 +162,7 @@ describe("birds-nearby-card", () => {
     // eBird's times are the area's own, and the card knows no zone for the area, so it never says today or yesterday.
     it("shows a sighting's day with its time, today's too, and the day alone without a time", async () => {
         const element = await card(hass());
-        await click(element, ".segment.recent");
+        await click(element, SEGMENT.recent);
         expect([...root(element).querySelectorAll(".row .when")].map(text)).toEqual(["30.10. 8.15", "29.10. 14.05", "20.10."]);
         expect(root(element).querySelectorAll(".row .when .clock")).toHaveLength(2);
     });
@@ -191,7 +204,7 @@ describe("birds-nearby-card", () => {
 
     it("says so when an opened sighting has no picture", async () => {
         const element = await card(hass());
-        await click(element, ".segment.recent");
+        await click(element, SEGMENT.recent);
         await click(element, ".row", 2);
         expect(text(root(element).querySelector(".detail .credit"))).toBe("Kuvaa ei löytynyt");
     });
@@ -199,8 +212,8 @@ describe("birds-nearby-card", () => {
     it("forgets an opened sighting when another list is chosen", async () => {
         const element = await card(hass());
         await click(element, ".row");
-        await click(element, ".segment.recent");
-        await click(element, ".segment.notable");
+        await click(element, SEGMENT.recent);
+        await click(element, SEGMENT.notable);
         expect(root(element).querySelector(".row")?.getAttribute("aria-expanded")).toBe("false");
         expect(root(element).querySelector(".detail")).toBeNull();
     });
@@ -222,8 +235,8 @@ describe("birds-nearby-card", () => {
             ...state,
             states: { ...state.states, [SENSOR_IDS.recent]: { ...recent, attributes: { ...recent.attributes, days: 1 } } },
         });
-        await click(element, ".segment.recent");
-        expect(text(root(element).querySelector(".list .message"))).toBe("Ei havaintoja vuorokauteen");
+        await click(element, SEGMENT.recent);
+        expect(text(root(element).querySelector(".list .look-message"))).toBe("Ei havaintoja vuorokauteen");
     });
 
     it("lets the scrollbar's thumb back when it leaves the page in the middle of a slide", async () => {
@@ -254,16 +267,9 @@ describe("birds-nearby-card", () => {
             expect(head.classList.contains("area-under")).toBe(true);
         });
 
-        it("shows the lists' icons when any of their names is cut", async () => {
-            const element = await card(hass());
-            laidOut(root(element).querySelectorAll(".segment-label")[1], true);
-            fit(element);
-            expect(root(element).querySelector(".segments")?.classList.contains("iconic")).toBe(true);
-        });
-
         it("leaves the times out of the whole list while any row's text is cut, and keeps them otherwise", async () => {
             const element = await card(hass());
-            await click(element, ".segment.recent");
+            await click(element, SEGMENT.recent);
             const body = root(element).querySelector(".body")!;
             fit(element);
             expect(body.classList.contains("no-time")).toBe(false);
@@ -274,7 +280,7 @@ describe("birds-nearby-card", () => {
 
         it("makes a badge whose word is cut a mark, and leaves the others as words", async () => {
             const element = await card(hass());
-            await click(element, ".segment.recent");
+            await click(element, SEGMENT.recent);
             const [notable] = root(element).querySelectorAll(".badge.notable");
             laidOut(notable, true);
             fit(element);
@@ -310,7 +316,7 @@ describe("birds-nearby-card", () => {
 
         it("puts the species in panels by the month each was first seen, newest first, those from before installation last", async () => {
             const element = await card(hass());
-            await click(element, ".segment.year_list");
+            await click(element, SEGMENT.year_list);
             const panels = [...root(element).querySelectorAll(".panel")];
             expect(panels.map((panel) => text(panel.querySelector(".panel-head")))).toEqual(["lokakuu 3", "Ennen asennusta 1"]);
             await click(element, ".panel-head", 1);
@@ -326,7 +332,7 @@ describe("birds-nearby-card", () => {
 
         it("writes a species with its scientific name and last year's date, its own picture and nothing borrowed", async () => {
             const element = await card(hass());
-            await click(element, ".segment.year_list");
+            await click(element, SEGMENT.year_list);
             await click(element, ".panel-head", 1);
             const row = root(element).querySelectorAll(".row");
             expect(text(row[0].querySelector(".scientific"))).toBe("Circus macrourus");
@@ -340,7 +346,7 @@ describe("birds-nearby-card", () => {
 
         it("opens the newest month and leaves the others folded, with a few of their pictures beside the name", async () => {
             const element = await card(hass({ year: months }));
-            await click(element, ".segment.year_list");
+            await click(element, SEGMENT.year_list);
             const heads = [...root(element).querySelectorAll(".panel-head")];
             expect(heads.map((head) => text(head.querySelector(".panel-name")))).toEqual([
                 "marraskuu",
@@ -355,7 +361,7 @@ describe("birds-nearby-card", () => {
 
         it("draws a month's species once it has been open, and keeps them while it slides shut", async () => {
             const element = await card(hass({ year: months }));
-            await click(element, ".segment.year_list");
+            await click(element, SEGMENT.year_list);
             const species = (index: number) => root(element).querySelectorAll(".panel")[index].querySelectorAll(".row").length;
             expect([species(0), species(1)]).toEqual([1, 0]);
             await click(element, ".panel-head", 1);
@@ -365,7 +371,7 @@ describe("birds-nearby-card", () => {
 
         it("leaves every month folded with open_latest_month off", async () => {
             const element = await card(hass({ year: months }), { open_latest_month: false });
-            await click(element, ".segment.year_list");
+            await click(element, SEGMENT.year_list);
             expect([...root(element).querySelectorAll(".panel-head")].map((head) => head.getAttribute("aria-expanded"))).toEqual([
                 "false",
                 "false",
@@ -376,11 +382,11 @@ describe("birds-nearby-card", () => {
 
         it("keeps a panel folded or opened by hand while the list is chosen again", async () => {
             const element = await card(hass({ year: months }));
-            await click(element, ".segment.year_list");
+            await click(element, SEGMENT.year_list);
             await click(element, ".panel-head", 0);
             await click(element, ".panel-head", 2);
-            await click(element, ".segment.recent");
-            await click(element, ".segment.year_list");
+            await click(element, SEGMENT.recent);
+            await click(element, SEGMENT.year_list);
             expect([...root(element).querySelectorAll(".panel-head")].map((head) => head.getAttribute("aria-expanded"))).toEqual([
                 "false",
                 "false",
@@ -391,7 +397,7 @@ describe("birds-nearby-card", () => {
 
         it("forgets the panels opened or folded by hand when the newest month's setting changes", async () => {
             const element = await card(hass({ year: months }));
-            await click(element, ".segment.year_list");
+            await click(element, SEGMENT.year_list);
             await click(element, ".panel-head", 1);
             element.setConfig({ type: "custom:birds-nearby-card", device: AREA, open_latest_month: false });
             await element.updateComplete;
@@ -405,7 +411,7 @@ describe("birds-nearby-card", () => {
 
         it("opens a species to its picture and its page on eBird", async () => {
             const element = await card(hass());
-            await click(element, ".segment.year_list");
+            await click(element, SEGMENT.year_list);
             await click(element, ".row", 2);
             const detail = root(element).querySelector(".detail")!;
             expect(detail.querySelector(".picture")?.getAttribute("src")).toBe("https://upload.wikimedia.org/comeid.jpg");
@@ -418,27 +424,34 @@ describe("birds-nearby-card", () => {
         ["notable", { notable: [] }, "Ei huomionarvoisia havaintoja 30 päivään"],
         ["recent", { recent: [] }, "Ei havaintoja 7 päivään"],
         ["year_list", { year: [] }, "Tämän vuoden listalla ei ole vielä lajeja"],
-        ["notable", { notable: "unavailable" as const }, "eBirdistä ei saada nyt tietoja"],
-        ["year_list", { year: "unavailable" as const }, "eBirdistä ei saada nyt tietoja"],
+        ["notable", { notable: "unavailable" as const }, "Havainnot eivät ole juuri nyt saatavilla"],
+        ["year_list", { year: "unavailable" as const }, "Havainnot eivät ole juuri nyt saatavilla"],
     ])("says why the %s list is empty", async (tab, lists, message) => {
         const element = await card(hass(lists));
-        await click(element, `.segment.${tab}`);
-        expect(text(root(element).querySelector(".list .message"))).toBe(message);
+        await click(element, SEGMENT[tab as keyof typeof SEGMENT]);
+        expect(text(root(element).querySelector(".list .look-message"))).toBe(message);
     });
 
     it("shows a dash for a count it can't read", async () => {
         expect(
             root(await card(hass({ notable: "unavailable" })))
-                .querySelector(".segment.notable")
+                .querySelector(SEGMENT.notable)
                 ?.getAttribute("aria-label"),
         ).toBe("Huomionarvoiset –");
     });
 
-    it("says so when the area isn't there", async () => {
-        const element = await card(hass(), { device: "gone0001" });
-        expect(text(root(element).querySelector("ha-card > .message"))).toBe(
-            "Aluetta ei löydy. Se on ehkä poistettu tai poistettu käytöstä Birds Nearby -integraatiossa.",
-        );
+    it.each([
+        [{ device: undefined }, "Valitse alue kortin asetuksista"],
+        [{ device: "gone0001" }, "Aluetta ei löydy"],
+    ])("with %o says what is wrong, with only the configuration's own icon and title over it", async (config, message) => {
+        for (const layout of ["full", "line"] as const) {
+            const element = await card(hass(), { layout, ...config } as Partial<BirdsNearbyCardConfig>);
+            expect(text(root(element).querySelector(".look-message"))).toBe(message);
+            expect(root(element).querySelector(".look-title, .look-disc, .look-segments, .list")).toBeNull();
+        }
+        const own = await card(hass(), { ...config, title: "Linnut", icon: "mdi:binoculars" } as Partial<BirdsNearbyCardConfig>);
+        expect(text(root(own).querySelector(".look-header"))).toBe("Linnut");
+        expect(iconOn(own)).toBe("mdi:binoculars");
     });
 
     it("says so when a sensor isn't found, as a disabled one isn't, rather than blaming eBird", async () => {
@@ -446,9 +459,9 @@ describe("birds-nearby-card", () => {
         const entities = { ...state.entities };
         delete entities[SENSOR_IDS.year_list];
         const element = await card({ ...state, entities });
-        expect(root(element).querySelector(".segment.year_list")?.getAttribute("aria-label")).toBe("Vuosilista –");
-        await click(element, ".segment.year_list");
-        expect(text(root(element).querySelector(".list .message"))).toBe("Anturia ei löydy. Se on ehkä poistettu käytöstä.");
+        expect(root(element).querySelector(SEGMENT.year_list)?.getAttribute("aria-label")).toBe("Vuosilista –");
+        await click(element, SEGMENT.year_list);
+        expect(text(root(element).querySelector(".list .look-message"))).toBe("Anturia ei löydy");
     });
 
     it("takes its title from the configuration", async () => {
@@ -504,23 +517,35 @@ describe("birds-nearby-card", () => {
             expect(root(element).querySelector(".look-rest-short ha-icon")?.getAttribute("icon")).toBe("mdi:star");
             expect(text(root(element).querySelector(".look-rest-short"))).toBe("29.10.");
             expect(root(element).querySelector("img.line-picture")?.getAttribute("src")).toBe("https://upload.wikimedia.org/palhar1.jpg");
-            // The disc is in the warning colour while there are notable sightings.
-            expect(root(element).querySelector(".look-disc")?.getAttribute("style")).toContain("--warning-color");
         });
 
-        it("shows the species most lately first seen this year when nothing is notable, in a disc of its own colour", async () => {
+        it("shows the species most lately first seen this year when nothing is notable", async () => {
             const element = await card(hass({ notable: [] }), { layout: "line", icon: "mdi:binoculars" });
             expect(text(root(element).querySelector(".look-line-main"))).toBe("arosuohaukka");
             expect(text(root(element).querySelector(".look-rest-long"))).toBe("vuoden ensimmäinen · 29.10.");
-            expect(root(element).querySelector(".look-disc")?.getAttribute("style")).toBe("");
             expect(root(element).querySelector(".look-disc ha-icon")?.getAttribute("icon")).toBe("mdi:binoculars");
         });
 
         it.each([
             ["an empty year", { notable: [], year: [] }, "Tämän vuoden listalla ei ole vielä lajeja"],
-            ["no data from eBird", { notable: "unavailable" as const, year: "unavailable" as const }, "eBirdistä ei saada nyt tietoja"],
+            [
+                "no data from eBird",
+                { notable: "unavailable" as const, year: "unavailable" as const },
+                "Havainnot eivät ole juuri nyt saatavilla",
+            ],
         ])("says so on %s", async (_case, lists, message) => {
-            expect(text(root(await card(hass(lists), { layout: "line" })).querySelector(".look-line-main.quiet"))).toBe(message);
+            expect(text(root(await card(hass(lists), { layout: "line" })).querySelector(".look-line-main.quiet, .look-message"))).toBe(
+                message,
+            );
+        });
+
+        it("says so when neither of its sensors is found, rather than blaming eBird", async () => {
+            const state = hass();
+            const entities = { ...state.entities };
+            delete entities[SENSOR_IDS.notable];
+            delete entities[SENSOR_IDS.year_list];
+            const element = await card({ ...state, entities }, { layout: "line" });
+            expect(text(root(element).querySelector(".look-message"))).toBe("Anturia ei löydy");
         });
 
         it("puts where the bird was seen under its name, for a first of the year where the recent list last has it", async () => {
@@ -578,7 +603,7 @@ describe("birds-nearby-card", () => {
 
         it("is one row of a sections view, and of a masonry view", async () => {
             const element = await card(hass(), { layout: "line" });
-            expect(element.getGridOptions()).toEqual({ columns: 12, min_columns: 6, rows: 1, min_rows: 1, max_rows: 1 });
+            expect(element.getGridOptions()).toEqual({ columns: 12, min_columns: 6, max_columns: 12, rows: 1, min_rows: 1, max_rows: 1 });
             expect(element.getCardSize()).toBe(1);
         });
     });
@@ -615,6 +640,12 @@ describe("birds-nearby-card", () => {
             expect(box.querySelector<HTMLElement>(".list")!.style.maxHeight).toBe("320px");
         });
 
+        it("gives a problem in the list's place the card's least height", async () => {
+            const element = await card(hass(), { device: "gone0001" }, "grid");
+            inside(element).fillRows(haCard(element));
+            expect(haCard(element).style.minHeight).toBe("184px");
+        });
+
         it("leaves a card that is held, or not in a sections view, alone", async () => {
             for (const element of [await card(hass(), { grid_options: { rows: 6 } }, "grid"), await card(hass())]) {
                 const box = laidOut(element, 192);
@@ -635,8 +666,14 @@ describe("birds-nearby-card", () => {
         });
 
         it("tells a sections view its rows and a masonry view its height", async () => {
-            expect((await card(hass())).getGridOptions()).toEqual({ columns: 12, min_columns: 9, min_rows: 3 });
-            expect((await card(hass(), { rows: 6 })).getGridOptions()).toEqual({ columns: 12, min_columns: 9, min_rows: 3, rows: 6 });
+            expect((await card(hass())).getGridOptions()).toEqual({ columns: 12, min_columns: 9, max_columns: 12, min_rows: 3 });
+            expect((await card(hass(), { rows: 6 })).getGridOptions()).toEqual({
+                columns: 12,
+                min_columns: 9,
+                max_columns: 12,
+                min_rows: 3,
+                rows: 6,
+            });
             // Five rows of the list and two for the rest, 448 px, which a sections view's whole rows make 504.
             expect((await card(hass())).getCardSize()).toBe(11);
         });
@@ -647,12 +684,6 @@ describe("birds-nearby-card", () => {
         const config = (fields: Record<string, unknown>) =>
             ({ type: "custom:birds-nearby-card", device: AREA, ...fields }) as BirdsNearbyCardConfig;
 
-        it("needs an area", () => {
-            expect(() => element().setConfig({ type: "custom:birds-nearby-card" } as BirdsNearbyCardConfig)).toThrow(
-                "Choose an area from the Birds Nearby integration",
-            );
-        });
-
         it("names the options that are no longer in use", () => {
             expect(() => element().setConfig(config({ height_mode: "max", max_height: 500, row_step: "half" }))).toThrow(
                 "These options are no longer in use, height_mode, max_height, row_step. Remove them.",
@@ -662,7 +693,9 @@ describe("birds-nearby-card", () => {
 
         it.each([
             [{ layout: "grid" }, "Invalid option"],
+            [{ device: 5 }, "Invalid configuration"],
             [{ title: 5 }, "Invalid option"],
+            [{ icon_color: "red" }, "Invalid option"],
             [{ open_latest_month: "yes" }, "Invalid option"],
             [{ hide_scrollbar: 1 }, "Invalid option"],
             [{ rows: 2 }, "Invalid rows. It must be a whole number of at least 3."],
@@ -709,19 +742,40 @@ describe("birds-nearby-card-editor", () => {
     });
 
     it("offers the full card's options, the greatest height only while the card follows its content", async () => {
-        expect(await names({})).toEqual(["layout", "title", "icon", "device", "open_latest_month", "list_rows"]);
+        expect(await names({})).toEqual(["layout", "title", "icon", "icon_color", "device", "open_latest_month", "list_rows"]);
         expect(await names({ grid_options: { rows: 6 } })).not.toContain("list_rows");
     });
 
-    it("offers the line its icon alone", async () => {
-        expect(await names({ layout: "line" })).toEqual(["layout", "icon", "device"]);
+    it("offers the line its icon alone, and no colour without one", async () => {
+        expect(await names({ layout: "line" })).toEqual(["layout", "icon", "icon_color", "device"]);
+        expect(await names({ layout: "line", icon: "" })).toEqual(["layout", "icon", "device"]);
+    });
+
+    it("names the title an empty field brings back", async () => {
+        const editor = new BirdsNearbyCardEditor();
+        editor.hass = hass();
+        editor.setConfig({ type: "custom:birds-nearby-card", device: AREA });
+        document.body.append(editor);
+        await editor.updateComplete;
+        const form = editor.shadowRoot!.querySelector("ha-form") as unknown as { computeHelper(entry: { name: string }): string };
+        expect(form.computeHelper({ name: "title" })).toContain("näytetään Lintuhavainnot.");
     });
 
     it("leaves the defaults and emptied fields out of the configuration, and the YAML-only options as they are", () => {
         expect(
-            changed({ title: "", icon: "", layout: "full", open_latest_month: true, list_rows: 5, rows: 6, hide_scrollbar: true }),
+            changed({
+                title: "",
+                icon: "mdi:bird",
+                icon_color: true,
+                layout: "full",
+                open_latest_month: true,
+                list_rows: 5,
+                rows: 6,
+                hide_scrollbar: true,
+            }),
         ).toEqual({ type: "custom:birds-nearby-card", device: AREA, rows: 6, hide_scrollbar: true });
-        expect(changed({ layout: "line", open_latest_month: false, list_rows: 3 })).toEqual({
+        expect(changed({ icon: undefined })).toMatchObject({ icon: "" });
+        expect(changed({ layout: "line", icon: "mdi:bird", open_latest_month: false, list_rows: 3 })).toEqual({
             type: "custom:birds-nearby-card",
             device: AREA,
             layout: "line",

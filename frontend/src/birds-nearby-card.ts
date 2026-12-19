@@ -7,7 +7,7 @@ import { LitElement, html, nothing } from "lit";
 import type { CSSResultGroup, PropertyValues, TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
 
-import { CARD_VERSION, DEFAULT_LIST_ROWS, LAYOUTS, LIST_MIN_ROWS, SENSORS, SENSOR_ICONS } from "./const";
+import { CARD_VERSION, DEFAULT_LIST_ROWS, LAYOUTS, LIST_MIN_ROWS, SENSORS, SENSOR_ICONS, iconOf } from "./const";
 import type { SensorKey } from "./const";
 import "./editor";
 import { ScrollFade, fadeStyles } from "./fade";
@@ -23,10 +23,23 @@ import {
     validHeight,
     validListRows,
     validRows,
-    wholeRows,
 } from "./list-size";
 import { LANGUAGE_CODES, browserLanguage, translate } from "./localize/localize";
-import { lineRest, lookHeader, lookLine, lookScroll, markBar, measureLine, revealIn } from "./look";
+import {
+    fitSegments,
+    lineRest,
+    lookHeader,
+    lookLine,
+    lookMessage,
+    lookScroll,
+    lookSegments,
+    markBar,
+    measureLine,
+    nothingToShow,
+    problem,
+    revealIn,
+    segments,
+} from "./look";
 import type { LineFit } from "./look";
 import {
     areaDevices,
@@ -122,7 +135,7 @@ export class BirdsNearbyCard extends LitElement {
         new ScrollFade(
             this,
             () => this.renderRoot.querySelectorAll<HTMLElement>("ha-card > .list"),
-            () => (this.config?.hide_scrollbar ? "fade" : "both"),
+            () => this.config?.hide_scrollbar === true,
         );
     }
 
@@ -158,7 +171,7 @@ export class BirdsNearbyCard extends LitElement {
 
     public setConfig(config: BirdsNearbyCardConfig): void {
         const language = browserLanguage();
-        if (!config || typeof config.device !== "string" || !config.device) {
+        if (!config || (config.device != null && typeof config.device !== "string")) {
             throw new Error(translate(language, "common.invalid_configuration"));
         }
         const removed = removedOptions(config);
@@ -169,6 +182,7 @@ export class BirdsNearbyCard extends LitElement {
             (config.layout != null && !LAYOUTS.includes(config.layout)) ||
             (config.title != null && typeof config.title !== "string") ||
             (config.icon != null && typeof config.icon !== "string") ||
+            (config.icon_color != null && typeof config.icon_color !== "boolean") ||
             (config.hide_scrollbar != null && typeof config.hide_scrollbar !== "boolean") ||
             (config.open_latest_month != null && typeof config.open_latest_month !== "boolean");
         if (badTypes) {
@@ -183,7 +197,7 @@ export class BirdsNearbyCard extends LitElement {
         if (!validListRows(config)) {
             throw new Error(translate(language, "common.invalid_list_rows"));
         }
-        if (this.config && this.config.device !== config.device) {
+        if (this.config && this.config.device !== (config.device ?? "")) {
             // Another area's opened sighting and months are none of this one's.
             this.open = undefined;
             this.drawn = new Set();
@@ -194,7 +208,7 @@ export class BirdsNearbyCard extends LitElement {
             this.folds = new Map();
             this.panelsDrawn = new Set();
         }
-        this.config = { ...config };
+        this.config = { ...config, device: config.device ?? "" };
     }
 
     private isLine(): boolean {
@@ -211,15 +225,15 @@ export class BirdsNearbyCard extends LitElement {
     }
 
     /**
-     * A whole section by default. The full card is never narrower than three quarters of one, as on a phone's half a
+     * A whole section, and never wider. The full card is never narrower than three quarters of one, as on a phone's half a
      * section a species' name would have room for a syllable or two beside its picture. The line is one row.
      */
     public getGridOptions(): Record<string, unknown> {
         if (this.isLine()) {
-            return { columns: 12, min_columns: 6, rows: 1, min_rows: 1, max_rows: 1 };
+            return { columns: 12, min_columns: 6, max_columns: 12, rows: 1, min_rows: 1, max_rows: 1 };
         }
         const rows = gridRows(this.config ?? {});
-        return { columns: 12, min_columns: 9, min_rows: LIST_MIN_ROWS, ...(rows === undefined ? {} : { rows }) };
+        return { columns: 12, min_columns: 9, max_columns: 12, min_rows: LIST_MIN_ROWS, ...(rows === undefined ? {} : { rows }) };
     }
 
     protected shouldUpdate(changed: PropertyValues): boolean {
@@ -257,7 +271,7 @@ export class BirdsNearbyCard extends LitElement {
         const sensors = areaSensors(this.hass, this.config.device);
         const found = Boolean(this.hass.devices?.[this.config.device]) && Object.keys(sensors).length > 0;
         if (this.isLine()) {
-            return this.line(this.hass, found ? sensors : undefined);
+            return found ? this.line(this.hass, sensors) : this.lineProblem(this.reason(true));
         }
         const held = heightStyle(this.config, this.layout) !== "";
         const classes = ["full", held ? "held" : "follows", this.narrow && "narrow", this.sliding && "look-sliding"]
@@ -266,13 +280,13 @@ export class BirdsNearbyCard extends LitElement {
         const style = heightStyle(this.config, this.layout) || `--birds-list: ${listHeight(this.sized())}px`;
         if (!found) {
             return html`<ha-card class=${classes} style=${style} lang=${this.textLanguage()}>
-                <div class="message">${this.text("common.no_area")}</div>
+                ${this.ownHeader()} ${this.reason(false)}
             </ha-card>`;
         }
         const tab = this.chosen(this.hass, sensors);
         return html`<ha-card class=${classes} style=${style} lang=${this.textLanguage()} @transitionend=${this.slid}>
-            ${this.header()} ${this.segments(this.hass, sensors, tab)}
-            <div class="list look-scroll ${tab === "year_list" ? "" : "sightings"}" role="tabpanel">
+            ${this.header(this.hass, sensors)} ${this.choices(this.hass, sensors, tab)}
+            <div class="list look-scroll ${tab === "year_list" ? "" : "sightings"}">
                 <div class="body">${this.list(this.hass, tab, sensors)}</div>
             </div>
         </ha-card>`;
@@ -295,7 +309,39 @@ export class BirdsNearbyCard extends LitElement {
         return this.tab ?? ((countOf(hass, sensors.notable) ?? 0) > 0 ? "notable" : "recent");
     }
 
+    // ---- Problems ----
+
+    /** Why there is no area to show. */
+    private reason(beside: boolean): TemplateResult {
+        return this.config?.device
+            ? problem("missing", this.text("common.no_area"), { beside })
+            : problem("setup", this.text("common.choose_area"), { beside });
+    }
+
+    private lineProblem(message: TemplateResult): TemplateResult {
+        return html`<ha-card class="line look-line" lang=${this.textLanguage()}>${message}</ha-card>`;
+    }
+
+    /** The header over a problem, with only the icon and the title that the configuration itself has. */
+    private ownHeader(): TemplateResult | typeof nothing {
+        const title = this.config?.title?.trim();
+        const icon = this.config?.icon?.trim();
+        return title || icon
+            ? html`<div class="look-header">
+                  ${icon ? html`<span class="look-disc"><ha-icon icon=${icon}></ha-icon></span>` : nothing}
+                  ${title ? html`<div class="look-title" title=${title}>${title}</div>` : nothing}
+              </div>`
+            : nothing;
+    }
+
     // ---- The header and the segments ----
+
+    /** The icon in its disc, in the warning colour while there are notable sightings. */
+    private disc(hass: HomeAssistant, sensors: Partial<Record<SensorKey, string>>): TemplateResult | typeof nothing {
+        const icon = iconOf(this.config!);
+        const warns = this.config!.icon_color !== false && (countOf(hass, sensors.notable) ?? 0) > 0;
+        return icon ? html`<span class="look-disc ${warns ? "warns" : ""}"><ha-icon icon=${icon}></ha-icon></span>` : nothing;
+    }
 
     /** The card's title, or none for a title of only spaces. */
     private titleText(): string {
@@ -307,16 +353,16 @@ export class BirdsNearbyCard extends LitElement {
      * it. Both are always laid out, the one not shown hidden, so the header's height never changes and the name beside the
      * title can be measured either way. With no title and no icon there is no header.
      */
-    private header(): TemplateResult | typeof nothing {
+    private header(hass: HomeAssistant, sensors: Partial<Record<SensorKey, string>>): TemplateResult | typeof nothing {
         const title = this.titleText();
-        const icon = this.config?.icon;
-        if (!title && !icon) {
+        const disc = this.disc(hass, sensors);
+        if (!title && disc === nothing) {
             return nothing;
         }
         const area = this.areaName();
         return html`<div class="head">
             <div class="look-header">
-                ${icon ? html`<span class="look-disc"><ha-icon icon=${icon}></ha-icon></span>` : nothing}
+                ${disc}
                 <div class="look-title" title=${title}>${title}</div>
                 <span class="area beside" title=${area}>${area}</span>
             </div>
@@ -324,31 +370,22 @@ export class BirdsNearbyCard extends LitElement {
         </div>`;
     }
 
-    /**
-     * The segmented control that chooses the list, each segment its name and its count, or its icon and its count while
-     * any name doesn't fit whole. Both are laid out in one cell, so each can be measured whichever is shown.
-     */
-    private segments(hass: HomeAssistant, sensors: Partial<Record<SensorKey, string>>, chosen: SensorKey): TemplateResult {
-        return html`<div class="segments" role="tablist">
-            ${SENSORS.map((key) => {
+    /** The segmented control that chooses the list, each list with its count. */
+    private choices(hass: HomeAssistant, sensors: Partial<Record<SensorKey, string>>, chosen: SensorKey): TemplateResult {
+        return segments(
+            SENSORS.map((key) => {
                 const count = countOf(hass, sensors[key]);
-                const shown = count === null ? "–" : formatNumber(count, this.numberFormat());
-                const label = this.text(`tabs.${key}`);
-                const tone = key === "notable" && (count ?? 0) > 0 ? "warn" : "";
-                const on = key === chosen;
-                return html`<button
-                    class="segment ${key} ${on ? "on" : ""}"
-                    role="tab"
-                    aria-selected=${on ? "true" : "false"}
-                    aria-label=${`${label} ${shown}`}
-                    title=${label}
-                    @click=${() => this.choose(key)}
-                >
-                    <span class="segment-long"><span class="segment-label">${label}</span><b class=${tone}>${shown}</b></span>
-                    <span class="segment-short"><ha-icon icon=${SENSOR_ICONS[key]}></ha-icon><b class=${tone}>${shown}</b></span>
-                </button>`;
-            })}
-        </div>`;
+                return {
+                    value: key,
+                    name: this.text(`tabs.${key}`),
+                    icon: SENSOR_ICONS[key],
+                    count: count === null ? "–" : formatNumber(count, this.numberFormat()),
+                    warns: key === "notable" && (count ?? 0) > 0,
+                };
+            }),
+            chosen,
+            (key) => this.choose(key),
+        );
     }
 
     private choose(key: SensorKey): void {
@@ -363,33 +400,32 @@ export class BirdsNearbyCard extends LitElement {
     private list(hass: HomeAssistant, tab: SensorKey, sensors: Partial<Record<SensorKey, string>>): TemplateResult {
         // A disabled sensor isn't in the frontend's registry at all, which is no fault of eBird's.
         if (!sensors[tab]) {
-            return this.message(this.text("common.not_found"));
+            return nothingToShow("mdi:help-circle-outline", this.text("common.not_found"));
         }
         if (tab === "year_list") {
             const species = listOf<YearSpecies>(hass, sensors.year_list, "species");
             if (!species) {
-                return this.message(this.text("common.unavailable"));
+                return nothingToShow("mdi:cloud-off-outline", this.text("common.unavailable"));
             }
-            return species.length ? this.yearList(species) : this.message(this.text("empty.year_list"));
+            return species.length ? this.yearList(species) : nothingToShow("mdi:bird", this.text("empty.year_list"));
         }
         const notable = listOf<Sighting>(hass, sensors.notable, "sightings");
         const sightings = tab === "notable" ? notable : listOf<Sighting>(hass, sensors.recent, "species");
         if (!sightings) {
-            return this.message(this.text("common.unavailable"));
+            return nothingToShow("mdi:cloud-off-outline", this.text("common.unavailable"));
         }
         if (!sightings.length) {
             if (tab === "notable") {
-                return this.message(this.text("empty.notable"));
+                return nothingToShow("mdi:star-outline", this.text("empty.notable"));
             }
             const days = Number(hass.states[sensors.recent ?? ""]?.attributes.days ?? 7);
-            return this.message(this.text(days === 1 ? "empty.recent_one" : "empty.recent_other").replace("{days}", String(days)));
+            return nothingToShow(
+                "mdi:bird",
+                this.text(days === 1 ? "empty.recent_one" : "empty.recent_other").replace("{days}", String(days)),
+            );
         }
         const notableSpecies = new Set((notable ?? []).map((sighting) => sighting.species_code));
         return html`${sightings.map((sighting) => this.sighting(tab, sighting, tab === "recent" && notableSpecies.has(sighting.species_code)))}`;
-    }
-
-    private message(text: string): TemplateResult {
-        return html`<div class="message">${text}</div>`;
     }
 
     private toggle(key: string): void {
@@ -614,29 +650,25 @@ export class BirdsNearbyCard extends LitElement {
      * seen under it, and what it is, its date and its picture at the right. The disc is in the warning colour while there
      * are notable sightings. The date and the picture open a popup with all there is to know of the bird.
      */
-    private line(hass: HomeAssistant, sensors: Partial<Record<SensorKey, string>> | undefined): TemplateResult {
-        const icon = this.config?.icon || "mdi:bird";
-        const notableCount = sensors ? (countOf(hass, sensors.notable) ?? 0) : 0;
-        const disc = html`<span class="look-disc" style=${notableCount > 0 ? "--look-state: var(--warning-color, #ffa600)" : ""}
-            ><ha-icon icon=${icon}></ha-icon
-        ></span>`;
+    private line(hass: HomeAssistant, sensors: Partial<Record<SensorKey, string>>): TemplateResult {
         const card = (main: string, rest: TemplateResult | typeof nothing = nothing, tone = "", place = "") =>
             html`<ha-card class="line" lang=${this.textLanguage()}>
                 <div class="look-line look-line-inset look-fit-${this.lineFit.rest} ${place ? "placed" : ""}">
-                    ${disc}<span class="line-texts"
+                    ${this.disc(hass, sensors)}<span class="line-texts"
                         ><span class="look-line-main ${tone}" title=${main}>${main}</span>${
                             place ? html`<span class="line-place" title=${place}>${place}</span>` : nothing
                         }</span
                     >${rest}
                 </div>
             </ha-card>`;
-        if (!sensors) {
-            return card(this.text("common.no_area"), nothing, "quiet");
+        // Disabled sensors aren't in the frontend's registry at all, which is no fault of eBird's.
+        if (!sensors.notable && !sensors.year_list) {
+            return this.lineProblem(problem("missing", this.text("common.not_found"), { beside: true }));
         }
         const notable = listOf<Sighting>(hass, sensors.notable, "sightings");
         const year = listOf<YearSpecies>(hass, sensors.year_list, "species");
         if (!notable && !year) {
-            return card(this.text("common.unavailable"), nothing, "quiet");
+            return this.lineProblem(problem("unavailable", this.text("common.unavailable"), { beside: true }));
         }
         const newest = newestOf(notable, year);
         if (!newest) {
@@ -830,10 +862,7 @@ export class BirdsNearbyCard extends LitElement {
         if (head && beside) {
             head.classList.toggle("area-under", cut(beside));
         }
-        const segments = root.querySelector<HTMLElement>(".segments");
-        if (segments) {
-            segments.classList.toggle("iconic", [...segments.querySelectorAll(".segment-label")].some(cut));
-        }
+        fitSegments(root);
         this.fitRows();
         const line = root.querySelector<HTMLElement>(".look-line");
         if (line) {
@@ -880,14 +909,14 @@ export class BirdsNearbyCard extends LitElement {
             list?.style.removeProperty("max-height");
             return;
         }
+        if (!list) {
+            // A problem in the list's place fills whatever height there is, so it is given the list's least.
+            card.style.minHeight = `${rowsHeight(LIST_MIN_ROWS)}px`;
+            return;
+        }
         const box = card.getBoundingClientRect();
         const style = getComputedStyle(card);
         const foot = px(style.paddingBottom) + px(style.borderBottomWidth);
-        if (!list) {
-            const end = card.lastElementChild?.getBoundingClientRect().bottom ?? box.top;
-            card.style.minHeight = `${wholeRows(end - box.top + foot - SLACK_PX)}px`;
-            return;
-        }
         const listBox = list.getBoundingClientRect();
         // A scroll height is a whole number, so a list that shows all of its content is measured by its box.
         const tall = (list.scrollHeight > list.clientHeight ? list.scrollHeight : listBox.height) + slideLeft(list);
@@ -926,7 +955,7 @@ export class BirdsNearbyCard extends LitElement {
     }
 
     static get styles(): CSSResultGroup {
-        return [lookHeader, lookScroll, lookLine, fadeStyles, cardStyles];
+        return [lookHeader, lookSegments, lookScroll, lookLine, lookMessage, fadeStyles, cardStyles];
     }
 }
 

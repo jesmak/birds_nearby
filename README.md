@@ -65,6 +65,7 @@ You need an eBird API key first. See [Getting an eBird API key](#getting-an-ebir
 2. Open it and choose Install
 3. Restart Home Assistant
 4. Add the integration in Settings › Devices & services
+5. Refresh your browser to make the Birds Nearby card usable and visible in the card picker
 
 ### Manual
 
@@ -73,6 +74,7 @@ You need an eBird API key first. See [Getting an eBird API key](#getting-an-ebir
    folder
 3. Restart Home Assistant
 4. Add the integration in Settings › Devices & services
+5. Refresh your browser to make the Birds Nearby card usable and visible in the card picker
 
 ### Getting an eBird API key
 
@@ -242,15 +244,16 @@ and the log says which line to add, change or remove.
 The card has a visual editor. Add **Birds Nearby** from the card picker and choose the area. The card finds the area's
 sensors through its device, whatever they are called. The options can also be written by hand.
 
-| Name                | Type    | Description                                                                                                                                            | Default                     |
-| ------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------- |
-| `type`              | string  | `custom:birds-nearby-card`                                                                                                                             | required                    |
-| `device`            | string  | The area's device                                                                                                                                      | required                    |
-| `layout`            | string  | `full` for the card with its three lists, or `line` for a single row with the newest notable sighting or first of the year                             | `full`                      |
-| `title`             | string  | The card's title. A space leaves it out, and with no `icon` either the card has no header                                                              | Birds nearby, translated    |
-| `icon`              | string  | An icon before the title, or on the line in place of the bird                                                                                          | none, or the bird on a line |
-| `open_latest_month` | boolean | Opens the year list's newest month when the list is shown. The other months start folded                                                               | `true`                      |
-| `list_rows`         | number  | The list's greatest height in rows of a sections view, 1 or more, while the card's height follows its content ([Sizes](#sizes)). A longer list scrolls | `5`                         |
+| Name                | Type    | Description                                                                                                                                            | Default                  |
+| ------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------ |
+| `type`              | string  | `custom:birds-nearby-card`                                                                                                                             | required                 |
+| `device`            | string  | The area's device                                                                                                                                      | required                 |
+| `layout`            | string  | `full` for the card with its three lists, or `line` for a single row with the newest notable sighting or first of the year                             | `full`                   |
+| `title`             | string  | The card's title. A space leaves it out, and with `icon: ""` too the card has no header                                                                | Birds nearby, translated |
+| `icon`              | string  | The icon before the title and at the start of the line. `""` is no icon                                                                                | `mdi:bird`               |
+| `icon_color`        | boolean | Colours the icon in the warning colour while there are notable sightings                                                                               | `true`                   |
+| `open_latest_month` | boolean | Opens the year list's newest month when the list is shown. The other months start folded                                                               | `true`                   |
+| `list_rows`         | number  | The list's greatest height in rows of a sections view, 1 or more, while the card's height follows its content ([Sizes](#sizes)). A longer list scrolls | `5`                      |
 
 #### Options set in YAML only
 
@@ -286,8 +289,8 @@ page.
 
 ### Sizes
 
-In a sections view the card is the section's full width by default, and can be made as narrow as three quarters of the
-section. The line is one row and can be made as narrow as half the section.
+In a sections view the card is the section's full width, which is also its greatest, and can be made as narrow as three
+quarters of the section. The line is one row and can be made as narrow as half the section.
 
 Left to itself, the list is as tall as its sightings, up to `list_rows` rows of a sections view, five by default, and
 scrolls past that. The card ends on a whole row, and the room that leaves goes to a list that scrolls or under it. Held
@@ -296,9 +299,9 @@ and the list scrolls in the room it has. `height` holds it in pixels instead. It
 enough for the title, the lists' choices and one sighting.
 
 Every text keeps to one line, cut short with the whole text as a tooltip. Where the area's name doesn't fit beside the
-title, it moves under it, in room the header always keeps for it. Where a list's name doesn't fit in its choice, the
-choices show icons with their counts instead. Where a row's texts would be cut short beside the times, the list leaves
-the times out and shows only the dates.
+title, it moves under it, in room the header always keeps for it. The lists' choices show their icons, names and counts
+where all of them fit, then their names and counts, and in a narrow card their icons and counts. Where a row's texts
+would be cut short beside the times, the list leaves the times out and shows only the dates.
 
 ## Examples
 
@@ -375,7 +378,8 @@ that names them until they are removed.
   list now always fades its edge and shows its scrollbar.
 
 The year list is in panels by month instead of groups by day. The lists' counts are a segmented control instead of
-tabs, and every text keeps to one line rather than wrapping.
+tabs, and every text keeps to one line rather than wrapping. The title has a bird before it, which `icon: ""` leaves
+out.
 
 ## Upgrading from 1.2
 

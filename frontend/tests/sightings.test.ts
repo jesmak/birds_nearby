@@ -47,6 +47,11 @@ describe("a sighting's place", () => {
     it("follows Home Assistant's number format setting", () => {
         expect(placeOf(sighting(), { language: "fi", number_format: "comma_decimal" })).toBe("Esimerkkilahti, 3.2 km koilliseen");
     });
+
+    it("has its number in the language asked for, whichever came before", () => {
+        expect(placeOf(sighting(), FI)).toBe("Esimerkkilahti, 3,2 km koilliseen");
+        expect(placeOf(sighting(), { language: "en" })).toBe("Esimerkkilahti, 3.2 km koilliseen");
+    });
 });
 
 describe("dates and times of the observation's own", () => {

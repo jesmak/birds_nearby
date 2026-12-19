@@ -42,6 +42,9 @@
       "already_configured": "Tämä alue on jo lisätty.",
       "reauth_successful": "Uusi API-avain tallennettiin.",
       "reconfigure_successful": "Aluetta muutettiin."
+    },
+    "create_entry": {
+      "default": "Lintuhavainnot-kortin resurssi on nyt lisätty. Päivitä selain, jotta kortti on käytettävissä ja näkyy korttivalitsimessa."
     }
   },
   "options": {

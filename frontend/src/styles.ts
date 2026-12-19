@@ -35,15 +35,12 @@ export const cardStyles = css`
         cursor: pointer;
     }
 
-    .message {
-        font-size: 13px;
-        line-height: 18px;
-        color: var(--secondary-text-color);
-        overflow-wrap: anywhere;
+    .list .look-message {
+        padding: 8px 0;
     }
 
-    .list .message {
-        padding: 8px 0;
+    .look-disc.warns {
+        --look-state: var(--warning-color, #ffa600);
     }
 
     /*
@@ -92,95 +89,12 @@ export const cardStyles = css`
         visibility: visible;
     }
 
-    /* The segmented control, as on utility_cost_tracker's card. */
-    .segments {
-        flex: none;
-        display: flex;
-        height: 28px;
-        box-sizing: border-box;
-        border: 1px solid var(--divider-color);
-        border-radius: 14px;
-        overflow: hidden;
-    }
-
-    .head + .segments {
+    .head + .look-segments {
         margin-top: 6px;
     }
 
-    ha-card.narrow .head + .segments {
+    ha-card.narrow .head + .look-segments {
         margin-top: 10px;
-    }
-
-    .segment {
-        flex: 1 1 0;
-        min-width: 0;
-        display: grid;
-        place-items: center;
-        padding: 0 8px;
-        font-size: 12px;
-        line-height: 16px;
-        color: var(--secondary-text-color);
-    }
-
-    .segment.on {
-        color: var(--primary-color);
-        font-weight: 500;
-        background: color-mix(in srgb, var(--primary-color) 14%, transparent);
-    }
-
-    /* Inside the control, which clips: an outer ring would lose its sides. */
-    .segment:focus-visible {
-        outline: 2px solid var(--primary-color);
-        outline-offset: -2px;
-    }
-
-    /* The name and the icon lie in one cell, so the names are measured whichever is shown. */
-    .segment-long,
-    .segment-short {
-        grid-area: 1 / 1;
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        min-width: 0;
-        max-width: 100%;
-    }
-
-    .segment-label {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .segment b {
-        flex: none;
-        font-weight: 600;
-        color: var(--primary-text-color);
-    }
-
-    .segment.on b {
-        color: inherit;
-    }
-
-    .segment b.warn {
-        color: var(--warning-color, #ffa600);
-    }
-
-    .segment-short {
-        visibility: hidden;
-        --mdc-icon-size: 16px;
-    }
-
-    .segment-short ha-icon {
-        display: flex;
-    }
-
-    .segments.iconic .segment-long {
-        visibility: hidden;
-    }
-
-    .segments.iconic .segment-short {
-        visibility: visible;
     }
 
     /* ---- The list ---- */
@@ -211,7 +125,7 @@ export const cardStyles = css`
 
     ha-card.narrow .look-header,
     ha-card.narrow .look-sub,
-    ha-card.narrow .segments {
+    ha-card.narrow .look-segments {
         margin-inline-end: 2px;
     }
 
@@ -773,10 +687,6 @@ export const cardStyles = css`
 
         .row:hover .chev,
         .panel-head:hover .chev {
-            color: var(--primary-text-color);
-        }
-
-        .segment:not(.on):hover {
             color: var(--primary-text-color);
         }
 

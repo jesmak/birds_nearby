@@ -1,4 +1,4 @@
-import type { Layout } from "./types";
+import type { BirdsNearbyCardConfig, Layout } from "./types";
 
 /** Replaced at build time with the integration's version in manifest.json. */
 declare const __CARD_VERSION__: string;
@@ -12,7 +12,7 @@ export const PLATFORM = "birds_nearby";
 export const SENSORS = ["notable", "recent", "year_list"] as const;
 export type SensorKey = (typeof SENSORS)[number];
 
-/** Each list's icon on its segment, where the segments are too narrow for their names. */
+/** Each list's icon on its segment. */
 export const SENSOR_ICONS: Record<SensorKey, string> = {
     notable: "mdi:star-outline",
     recent: "mdi:clock-outline",
@@ -21,6 +21,13 @@ export const SENSOR_ICONS: Record<SensorKey, string> = {
 
 /** The IUCN Red List categories above Near Threatened, which get a badge. */
 export const THREATENED = ["VU", "EN", "CR", "EW", "EX"];
+
+/** The card's icon before its title and on the line, unless the configuration has another or an empty one for none. */
+export const DEFAULT_ICON = "mdi:bird";
+
+export function iconOf({ icon }: Pick<BirdsNearbyCardConfig, "icon">): string {
+    return (icon ?? DEFAULT_ICON).trim();
+}
 
 export const LAYOUTS: readonly Layout[] = ["full", "line"];
 

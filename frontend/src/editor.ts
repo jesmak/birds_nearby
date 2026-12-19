@@ -1,13 +1,13 @@
 /**
  * The card's visual editor: the layout, then the full card's title, the icon, the area, the year list's newest month and
- * the list's greatest height, which a card held to a height in a sections view has no use for. The line's icon replaces
- * its bird. The rows, height and scrollbar are set in YAML only.
+ * the list's greatest height, which a card held to a height in a sections view has no use for. The rows, height and
+ * scrollbar are set in YAML only.
  */
 import { LitElement, html, nothing } from "lit";
 import type { TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
 
-import { DEFAULT_LIST_ROWS, LAYOUTS, PLATFORM } from "./const";
+import { DEFAULT_ICON, DEFAULT_LIST_ROWS, LAYOUTS, PLATFORM, iconOf } from "./const";
 import { helperOf, layoutField, listRowsField } from "./editor-parts";
 import type { HomeAssistant } from "./hass";
 import { heightStyle } from "./list-size";
@@ -18,7 +18,7 @@ interface SchemaEntry {
     name: string;
 }
 
-const DEFAULTS: Record<string, unknown> = { layout: "full", open_latest_month: true };
+const DEFAULTS: Record<string, unknown> = { layout: "full", icon: DEFAULT_ICON, icon_color: true, open_latest_month: true };
 
 function schema(config: BirdsNearbyCardConfig, text: (key: string) => string) {
     const line = config.layout === "line";
@@ -27,6 +27,7 @@ function schema(config: BirdsNearbyCardConfig, text: (key: string) => string) {
         layoutField(LAYOUTS, text),
         ...(line ? [] : [{ name: "title", selector: { text: {} } }]),
         { name: "icon", selector: { icon: {} } },
+        ...(iconOf(config) ? [{ name: "icon_color", selector: { boolean: {} } }] : []),
         { name: "device", required: true, selector: { device: { filter: { integration: PLATFORM } } } },
         ...(line ? [] : [{ name: "open_latest_month", selector: { boolean: {} } }, ...listRowsField(held)]),
     ];
@@ -67,8 +68,10 @@ export class BirdsNearbyCardEditor extends LitElement {
 
     private valueChanged(event: CustomEvent<{ value: BirdsNearbyCardConfig }>): void {
         const config: BirdsNearbyCardConfig = { ...event.detail.value };
+        // An emptied icon is none, as one left out is the default.
+        config.icon ??= "";
         // An empty title brings the default back, as a space is the way to have none. An emptied number means the default.
-        for (const key of ["title", "icon", "list_rows"] as const) {
+        for (const key of ["title", "list_rows"] as const) {
             if (config[key] === "" || config[key] === undefined || config[key] === null) {
                 delete config[key];
             }
@@ -90,7 +93,7 @@ export class BirdsNearbyCardEditor extends LitElement {
     }
 
     private helper(name: string): string | undefined {
-        return helperOf((key) => this.text(key), name);
+        return helperOf((key) => this.text(key), name, this.text("common.title"));
     }
 
     private language(): string {

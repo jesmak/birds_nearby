@@ -606,15 +606,19 @@ var SENSOR_ICONS = {
   year_list: "mdi:format-list-numbered"
 };
 var THREATENED = ["VU", "EN", "CR", "EW", "EX"];
+var DEFAULT_ICON = "mdi:bird";
+function iconOf({ icon }) {
+  return (icon ?? DEFAULT_ICON).trim();
+}
 var LAYOUTS = ["full", "line"];
 var DEFAULT_LIST_ROWS = 5;
 var LIST_MIN_ROWS = 3;
 
 // src/editor-parts.ts
-function helperOf(text, name) {
+function helperOf(text, name, title = "") {
   const key = `editor.${name}_helper`;
   const helper = text(key);
-  return helper === key ? void 0 : helper;
+  return helper === key ? void 0 : helper.replace("{title}", () => title);
 }
 function dropdown(name, values, text) {
   return {
@@ -699,11 +703,12 @@ var en_default = {
     name: "Birds Nearby",
     description: "An area's notable sightings, recent species and year list from the Birds Nearby integration",
     title: "Birds nearby",
-    invalid_configuration: "Choose an area from the Birds Nearby integration",
-    no_area: "The area isn't found. It may have been removed or disabled in the Birds Nearby integration.",
-    not_found: "The sensor isn't found. It may be disabled.",
-    unavailable: "No data from eBird right now",
-    invalid_option: "Invalid option. layout must be full or line, title and icon text, and hide_scrollbar and open_latest_month true or false.",
+    invalid_configuration: "Invalid configuration",
+    choose_area: "Select an area in the card's settings",
+    no_area: "Area not found",
+    not_found: "Sensor not found",
+    unavailable: "The sightings are not available right now",
+    invalid_option: "Invalid option. layout must be full or line, title and icon text, and icon_color, hide_scrollbar and open_latest_month true or false.",
     removed_options: "These options are no longer in use, {options}. Remove them. The README's section on upgrading tells more.",
     invalid_rows: "Invalid rows. It must be a whole number of at least {min}.",
     invalid_height: "Invalid height. It must be a number of pixels, at least {min}.",
@@ -745,8 +750,9 @@ var en_default = {
     layout_full: "Full",
     layout_line: "Line",
     title: "Title",
-    title_helper: "Left empty, the title shown is Birds nearby. If a space is set as its content, the title is hidden. With no title and no icon the whole header is hidden.",
+    title_helper: "Left empty, the title shown is {title}. If a space is set as its content, the title is hidden. With no title and no icon the whole header is hidden.",
     icon: "Icon",
+    icon_color: "Colour the icon by state",
     open_latest_month: "Open the year list's newest month",
     list_rows: "Greatest height of the list, in rows",
     list_rows_helper: "Rows mean the rows of a sections view. A list longer than this scrolls."
@@ -759,11 +765,12 @@ var fi_default = {
     name: "Lintuhavainnot",
     description: "Alueen huomionarvoiset havainnot, viimeaikaiset lajit ja vuosilista Birds Nearby -integraatiosta",
     title: "Lintuhavainnot",
-    invalid_configuration: "Valitse alue Birds Nearby -integraatiosta",
-    no_area: "Aluetta ei l\xF6ydy. Se on ehk\xE4 poistettu tai poistettu k\xE4yt\xF6st\xE4 Birds Nearby -integraatiossa.",
-    not_found: "Anturia ei l\xF6ydy. Se on ehk\xE4 poistettu k\xE4yt\xF6st\xE4.",
-    unavailable: "eBirdist\xE4 ei saada nyt tietoja",
-    invalid_option: "Virheellinen asetus. layoutin on oltava full tai line, titlen ja iconin teksti\xE4, ja hide_scrollbarin ja open_latest_monthin true tai false.",
+    invalid_configuration: "Virheellinen konfiguraatio",
+    choose_area: "Valitse alue kortin asetuksista",
+    no_area: "Aluetta ei l\xF6ydy",
+    not_found: "Anturia ei l\xF6ydy",
+    unavailable: "Havainnot eiv\xE4t ole juuri nyt saatavilla",
+    invalid_option: "Virheellinen asetus. layoutin on oltava full tai line, titlen ja iconin teksti\xE4, ja icon_colorin, hide_scrollbarin ja open_latest_monthin true tai false.",
     removed_options: "N\xE4m\xE4 asetukset eiv\xE4t ole en\xE4\xE4 k\xE4yt\xF6ss\xE4, {options}. Poista ne. Lis\xE4tietoja README:n p\xE4ivitysosiosta.",
     invalid_rows: "Virheellinen rows. Sen on oltava kokonaisluku, v\xE4hint\xE4\xE4n {min}.",
     invalid_height: "Virheellinen height. Sen on oltava luku pikselein\xE4, v\xE4hint\xE4\xE4n {min}.",
@@ -805,8 +812,9 @@ var fi_default = {
     layout_full: "T\xE4ysi",
     layout_line: "Rivi",
     title: "Otsikko",
-    title_helper: "Tyhj\xE4ksi j\xE4tettyn\xE4 otsikkona n\xE4ytet\xE4\xE4n Lintuhavainnot. Jos sis\xE4ll\xF6ksi asetetaan v\xE4lily\xF6nti, otsikko piilotetaan. Ilman otsikkoa ja kuvaketta koko otsikkorivi piilotetaan.",
+    title_helper: "Tyhj\xE4ksi j\xE4tettyn\xE4 otsikkona n\xE4ytet\xE4\xE4n {title}. Jos sis\xE4ll\xF6ksi asetetaan v\xE4lily\xF6nti, otsikko piilotetaan. Ilman otsikkoa ja kuvaketta koko otsikkorivi piilotetaan.",
     icon: "Kuvake",
+    icon_color: "V\xE4rit\xE4 kuvake tilan mukaan",
     open_latest_month: "Avaa vuosilistan uusin kuukausi",
     list_rows: "Listan suurin korkeus rivein\xE4",
     list_rows_helper: "Riveill\xE4 tarkoitetaan osiot-n\xE4kym\xE4n rivej\xE4. T\xE4t\xE4 pidempi lista vierii."
@@ -848,7 +856,7 @@ function browserLanguage() {
 }
 
 // src/editor.ts
-var DEFAULTS = { layout: "full", open_latest_month: true };
+var DEFAULTS = { layout: "full", icon: DEFAULT_ICON, icon_color: true, open_latest_month: true };
 function schema(config, text) {
   const line = config.layout === "line";
   const held = heightStyle(config, "grid") !== "";
@@ -856,6 +864,7 @@ function schema(config, text) {
     layoutField(LAYOUTS, text),
     ...line ? [] : [{ name: "title", selector: { text: {} } }],
     { name: "icon", selector: { icon: {} } },
+    ...iconOf(config) ? [{ name: "icon_color", selector: { boolean: {} } }] : [],
     { name: "device", required: true, selector: { device: { filter: { integration: PLATFORM } } } },
     ...line ? [] : [{ name: "open_latest_month", selector: { boolean: {} } }, ...listRowsField(held)]
   ];
@@ -889,7 +898,8 @@ var BirdsNearbyCardEditor = class extends i4 {
   }
   valueChanged(event) {
     const config = { ...event.detail.value };
-    for (const key of ["title", "icon", "list_rows"]) {
+    config.icon ?? (config.icon = "");
+    for (const key of ["title", "list_rows"]) {
       if (config[key] === "" || config[key] === void 0 || config[key] === null) {
         delete config[key];
       }
@@ -908,7 +918,7 @@ var BirdsNearbyCardEditor = class extends i4 {
     return translate(this.language(), key);
   }
   helper(name) {
-    return helperOf((key) => this.text(key), name);
+    return helperOf((key) => this.text(key), name, this.text("common.title"));
   }
   language() {
     return this.hass?.locale?.language ?? this.hass?.language ?? browserLanguage();
@@ -990,10 +1000,10 @@ function markFade(part) {
 }
 var onScroll = (event) => markFade(event.currentTarget);
 var ScrollFade = class {
-  constructor(host, parts, indicator) {
+  constructor(host, parts, hidesBar = () => false) {
     this.host = host;
     this.parts = parts;
-    this.indicator = indicator;
+    this.hidesBar = hidesBar;
     /** Each followed part with the children whose size it watches. */
     this.followed = /* @__PURE__ */ new Map();
     this.resized = typeof ResizeObserver === "undefined" ? void 0 : new ResizeObserver((entries) => {
@@ -1022,8 +1032,8 @@ var ScrollFade = class {
     }
   }
   follow() {
-    const indicator = this.indicator();
-    const now = new Set(indicator === "scrollbar" ? [] : this.parts());
+    const hidesBar = this.hidesBar();
+    const now = new Set(this.parts());
     for (const part of [...this.followed.keys()]) {
       if (!now.has(part)) {
         this.forget(part);
@@ -1035,7 +1045,7 @@ var ScrollFade = class {
         this.resized?.observe(part);
       }
       part.classList.add("fades");
-      part.classList.toggle("scroll-hidden", indicator === "fade");
+      part.classList.toggle("scroll-hidden", hidesBar);
       const before = this.followed.get(part) ?? [];
       const children = [...part.children];
       before.filter((child) => !children.includes(child)).forEach((child) => this.resized?.unobserve(child));
@@ -1115,8 +1125,9 @@ var lookScroll = /* @__PURE__ */ (() => i`
         overflow-y: auto;
         scrollbar-gutter: stable;
         scrollbar-color: auto;
-        margin-inline-end: calc((var(--look-pad, 16px) + var(--look-bar, 0px)) / -2);
-        padding-inline-end: max(0px, (var(--look-pad, 16px) - var(--look-bar, 0px)) / 2);
+        --look-before-bar: max(4px, (var(--look-pad, 16px) - var(--look-bar, 0px)) / 2);
+        margin-inline-end: calc(-1 * (var(--look-before-bar) + var(--look-bar, 0px)));
+        padding-inline-end: var(--look-before-bar);
     }
 
     .look-scroll::-webkit-scrollbar {
@@ -1154,6 +1165,120 @@ function revealIn(scroller, first, last) {
     scroller.scrollBy({ top: down, behavior: "smooth" });
   }
 }
+var lookSegments = /* @__PURE__ */ (() => i`
+    .look-segments {
+        flex: none;
+        display: flex;
+        box-sizing: border-box;
+        height: 28px;
+        border: 1px solid var(--divider-color);
+        border-radius: 14px;
+        overflow: hidden;
+    }
+
+    .look-segment {
+        flex: 1 1 0;
+        min-width: 0;
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        padding: 0 4px;
+        border: 0;
+        background: none;
+        font: inherit;
+        font-size: 12px;
+        line-height: 16px;
+        white-space: nowrap;
+        color: var(--secondary-text-color);
+        cursor: pointer;
+        --mdc-icon-size: 16px;
+    }
+
+    .look-segment ha-icon {
+        flex: none;
+        display: flex;
+    }
+
+    .look-segment-count {
+        flex: none;
+        font-weight: 600;
+        color: var(--primary-text-color);
+    }
+
+    .look-segment.on,
+    .look-segment.on .look-segment-count {
+        color: var(--primary-color);
+    }
+
+    .look-segment.on {
+        font-weight: 500;
+        background: color-mix(in srgb, var(--primary-color) 14%, transparent);
+    }
+
+    .look-segment .look-segment-count.look-warns {
+        color: var(--warning-color, #ffa600);
+    }
+
+    .look-segments.look-names ha-icon {
+        display: none;
+    }
+
+    /* Out of the way but laid out, so it can still be measured. */
+    .look-segments.look-icons .look-segment-name {
+        position: absolute;
+        visibility: hidden;
+    }
+
+    .look-segment:focus-visible {
+        outline: 2px solid var(--primary-color);
+        outline-offset: -2px;
+        border-radius: 14px;
+    }
+
+    @media (hover: hover) {
+        .look-segment:not(.on):hover {
+            color: var(--primary-text-color);
+        }
+    }
+`)();
+function segments(choices, chosen, pick) {
+  return b2`<div class="look-segments" role="group">
+        ${choices.map(
+    ({ value, name, icon, count, warns }) => b2`<button
+                    type="button"
+                    class="look-segment ${value === chosen ? "on" : ""}"
+                    aria-pressed=${value === chosen ? "true" : "false"}
+                    aria-label=${count === void 0 ? name : `${name} ${count}`}
+                    @click=${() => pick(value)}
+                >
+                    <ha-icon icon=${icon}></ha-icon>
+                    <span class="look-segment-name">${name}</span>
+                    ${count === void 0 ? A : b2`<b class="look-segment-count ${warns ? "look-warns" : ""}">${count}</b>`}
+                </button>`
+  )}
+    </div>`;
+}
+var SEGMENT = { gap: 4, icon: 20, padding: 12, bold: 1.04 };
+function fitSegments(root) {
+  for (const control of root.querySelectorAll(".look-segments")) {
+    const all = [...control.querySelectorAll(".look-segment")];
+    if (!all.length || !control.clientWidth) continue;
+    const name = (segment) => segment.querySelector(".look-segment-name");
+    const widest = Math.max(
+      ...all.map((segment) => {
+        const count = segment.querySelector(".look-segment-count");
+        return name(segment).scrollWidth * SEGMENT.bold + (count ? count.offsetWidth + SEGMENT.gap : 0);
+      })
+    );
+    const room = control.clientWidth / all.length - SEGMENT.padding;
+    const icons = widest > room;
+    control.classList.toggle("look-icons", icons);
+    control.classList.toggle("look-names", !icons && widest + SEGMENT.icon > room);
+    for (const segment of all) segment.title = icons ? name(segment).textContent : "";
+  }
+}
 var lookLine = /* @__PURE__ */ (() => i`
     .look-line {
         display: flex;
@@ -1166,9 +1291,11 @@ var lookLine = /* @__PURE__ */ (() => i`
     }
 
     /* A line inside a card of 56 px, rather than the card itself, has what the card's border leaves, or it runs past the
-       card's inside and its content sits below the middle. */
+       card's inside and its content sits below the middle. A panel view and some themes set the border's width to a 0
+       without a unit, which makes the sum invalid, so the least height fills the card where a line has no disc. */
     .look-line.look-line-inset {
         height: calc(56px - 2 * var(--ha-card-border-width, 1px));
+        min-height: min(56px, 100%);
     }
 
     .look-line-main {
@@ -1301,8 +1428,217 @@ function measureLine(root, drawn) {
   const rest = empty(long) || !cut2(long) ? "words" : !empty(short) && !cut2(short) ? "icons" : "none";
   return { rest, label };
 }
+var PROBLEM_ICONS = {
+  /** Nothing has been chosen in the card's settings yet. */
+  setup: "mdi:cog-outline",
+  /** What is chosen doesn't exist, or the card can't draw it. */
+  missing: "mdi:help-circle-outline",
+  /** It exists, but has no data right now. */
+  unavailable: "mdi:cloud-off-outline"
+};
+var IDS_GAP_PX = 6;
+var IDS_EDGE_PX = 8;
+var lookMessage = /* @__PURE__ */ (() => i`
+    .look-message {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        font-size: 13px;
+        line-height: 18px;
+        color: var(--secondary-text-color);
+        --mdc-icon-size: 20px;
+    }
+
+    .look-message > ha-icon {
+        flex: none;
+        display: flex;
+    }
+
+    .look-message-text {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .look-header + .look-message:not(.look-middle) {
+        margin-top: 8px;
+    }
+
+    .look-message.look-middle {
+        flex: 1 1 auto;
+        box-sizing: border-box;
+        justify-content: center;
+        text-align: center;
+    }
+
+    .look-message.look-middle:not(.look-beside) {
+        flex-direction: column;
+        gap: 6px;
+        --mdc-icon-size: 24px;
+    }
+
+    .look-plot > .look-message.look-middle {
+        position: absolute;
+        inset: 0;
+        padding: 0 12px;
+    }
+
+    /* Beside its icon the text has one line, and the button after it stays whole. */
+    .look-message.look-beside .look-message-text {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .look-message.look-beside .look-message-words {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    /* A 24 px target that leaves the line 18 px high. */
+    .look-ids-button {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+        width: 24px;
+        height: 24px;
+        margin: -3px 0;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        vertical-align: middle;
+        line-height: 0;
+        background: none;
+        color: inherit;
+        cursor: pointer;
+        --mdc-icon-size: 16px;
+    }
+
+    .look-ids-button ha-icon {
+        display: flex;
+    }
+
+    .look-ids-button.look-pinned {
+        background: color-mix(in srgb, var(--secondary-text-color) 16%, transparent);
+    }
+
+    .look-ids-button:focus-visible {
+        outline: 2px solid var(--primary-color);
+    }
+
+    @media (hover: hover) {
+        .look-ids-button:hover {
+            background: color-mix(in srgb, var(--secondary-text-color) 16%, transparent);
+        }
+    }
+
+    /* The tooltip's box, in the top layer, where no card clips it. */
+    .look-ids {
+        position: fixed;
+        inset: auto;
+        margin: 0;
+        box-sizing: border-box;
+        max-width: calc(100vw - 16px);
+        padding: 6px 8px;
+        border-radius: 8px;
+        border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.25));
+        background: var(--card-background-color, #fff);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        color: var(--primary-text-color);
+        font-size: 11px;
+        line-height: 15px;
+        text-align: start;
+        overflow-wrap: anywhere;
+        user-select: text;
+    }
+`)();
+var shownIds;
+function hideIds() {
+  shownIds?.togglePopover(false);
+}
+function showIds(button) {
+  const popup = button.nextElementSibling;
+  popup.togglePopover(true);
+  const at = button.getBoundingClientRect();
+  const { offsetWidth: width, offsetHeight: height } = popup;
+  const left = Math.min(at.left + at.width / 2 - width / 2, window.innerWidth - width - IDS_EDGE_PX);
+  const above = at.top - IDS_GAP_PX - height;
+  popup.style.left = `${Math.max(left, IDS_EDGE_PX)}px`;
+  popup.style.top = `${above >= IDS_EDGE_PX ? above : at.bottom + IDS_GAP_PX}px`;
+  shownIds = popup;
+  window.addEventListener("scroll", hideIds, true);
+}
+function enterIds(event) {
+  const button = event.currentTarget;
+  button.popoverTargetElement = button.nextElementSibling;
+  if (event.pointerType === "mouse" && !button.classList.contains("look-pinned")) showIds(button);
+}
+function leaveIds(event) {
+  const button = event.currentTarget;
+  if (event.pointerType === "mouse" && !button.classList.contains("look-pinned")) {
+    button.nextElementSibling.togglePopover(false);
+  }
+}
+function pinIds(event) {
+  event.preventDefault();
+  event.stopPropagation();
+  const button = event.currentTarget;
+  if (button.classList.toggle("look-pinned")) showIds(button);
+  else button.nextElementSibling.togglePopover(false);
+}
+function closingIds(event) {
+  if (event.newState !== "closed") return;
+  const popup = event.currentTarget;
+  popup.previousElementSibling?.classList.remove("look-pinned");
+  if (shownIds === popup) {
+    shownIds = void 0;
+    window.removeEventListener("scroll", hideIds, true);
+  }
+}
+function idsInfo(ids) {
+  return b2`<button
+            class="look-ids-button"
+            type="button"
+            aria-label=${ids.join(", ")}
+            @pointerenter=${enterIds}
+            @pointerleave=${leaveIds}
+            @click=${pinIds}
+        >
+            <ha-icon icon="mdi:information-outline"></ha-icon>
+        </button>
+        <div class="look-ids" popover="auto" @beforetoggle=${closingIds} @click=${(event) => event.stopPropagation()}>
+            ${ids.map((id) => b2`<div>${id}</div>`)}
+        </div>`;
+}
+function message(classes, icon, text, ids) {
+  return b2`<div class="look-message ${classes}">
+        <ha-icon icon=${icon}></ha-icon>
+        <div class="look-message-text">
+            <span class="look-message-words" title=${classes.includes("look-beside") ? text : A}>${text}</span>
+            ${ids.length ? idsInfo(ids) : A}
+        </div>
+    </div>`;
+}
+function problem(kind, text, { ids = [], beside = false } = {}) {
+  return message(beside ? "look-middle look-beside" : "look-middle", PROBLEM_ICONS[kind], text, ids);
+}
+function nothingToShow(icon, text, { middle = false, beside = false } = {}) {
+  return message(`${middle ? "look-middle" : ""} ${middle && beside ? "look-beside" : ""}`.trim(), icon, text, []);
+}
 
 // src/sightings.ts
+var made = /* @__PURE__ */ new Map();
+function dateFormat(language, options) {
+  const key = `${language}|${Object.entries(options).join("|")}`;
+  const format = made.get(key) ?? new Intl.DateTimeFormat(language, options);
+  made.set(key, format);
+  return format;
+}
 function areaDevices(hass) {
   const devices = Object.values(hass.entities ?? {}).filter((entry) => entry?.platform === PLATFORM && entry.translation_key === "notable" && entry.device_id).map((entry) => entry?.device_id);
   return [...new Set(devices)];
@@ -1348,7 +1684,7 @@ function yearMonths(dated) {
 }
 function monthName(key, language) {
   const [year, month] = key.split("-").map(Number);
-  return new Intl.DateTimeFormat(language, { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(year, month - 1, 1)));
+  return dateFormat(language, { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(year, month - 1, 1)));
 }
 function newestOf(notable, year) {
   const sighting = [...notable ?? []].sort((a3, b3) => b3.observed.localeCompare(a3.observed))[0];
@@ -1377,10 +1713,13 @@ function numberLocale(format) {
   }
 }
 function formatNumber(value, format, fractions = 0) {
-  return new Intl.NumberFormat(numberLocale(format), {
+  const key = `${format.language}|${format.number_format}|${fractions}`;
+  const known = made.get(key) ?? new Intl.NumberFormat(numberLocale(format), {
     maximumFractionDigits: fractions,
     ...format.number_format === "none" ? { useGrouping: false } : {}
-  }).format(value);
+  });
+  made.set(key, known);
+  return known.format(value);
 }
 function placeOf(sighting, format) {
   const distance = `${formatNumber(sighting.distance_km, format, 1)} km${sighting.direction ? ` ${sighting.direction}` : ""}`;
@@ -1390,7 +1729,7 @@ function formatDay(value, language, today) {
   const [year, month, day] = value.slice(0, 10).split("-").map(Number);
   const date = new Date(Date.UTC(year, month - 1, day));
   const sameYear = value.slice(0, 4) === today.slice(0, 4);
-  return new Intl.DateTimeFormat(language, {
+  return dateFormat(language, {
     day: "numeric",
     month: "numeric",
     ...sameYear ? {} : { year: "numeric" },
@@ -1403,7 +1742,7 @@ function formatClock(value, language) {
     return null;
   }
   const [hours, minutes] = time.split(":").map(Number);
-  return new Intl.DateTimeFormat(language, { hour: "numeric", minute: "2-digit", timeZone: "UTC" }).format(
+  return dateFormat(language, { hour: "numeric", minute: "2-digit", timeZone: "UTC" }).format(
     new Date(Date.UTC(2e3, 0, 1, hours, minutes))
   );
 }
@@ -1446,15 +1785,12 @@ var cardStyles = i`
         cursor: pointer;
     }
 
-    .message {
-        font-size: 13px;
-        line-height: 18px;
-        color: var(--secondary-text-color);
-        overflow-wrap: anywhere;
+    .list .look-message {
+        padding: 8px 0;
     }
 
-    .list .message {
-        padding: 8px 0;
+    .look-disc.warns {
+        --look-state: var(--warning-color, #ffa600);
     }
 
     /*
@@ -1503,95 +1839,12 @@ var cardStyles = i`
         visibility: visible;
     }
 
-    /* The segmented control, as on utility_cost_tracker's card. */
-    .segments {
-        flex: none;
-        display: flex;
-        height: 28px;
-        box-sizing: border-box;
-        border: 1px solid var(--divider-color);
-        border-radius: 14px;
-        overflow: hidden;
-    }
-
-    .head + .segments {
+    .head + .look-segments {
         margin-top: 6px;
     }
 
-    ha-card.narrow .head + .segments {
+    ha-card.narrow .head + .look-segments {
         margin-top: 10px;
-    }
-
-    .segment {
-        flex: 1 1 0;
-        min-width: 0;
-        display: grid;
-        place-items: center;
-        padding: 0 8px;
-        font-size: 12px;
-        line-height: 16px;
-        color: var(--secondary-text-color);
-    }
-
-    .segment.on {
-        color: var(--primary-color);
-        font-weight: 500;
-        background: color-mix(in srgb, var(--primary-color) 14%, transparent);
-    }
-
-    /* Inside the control, which clips: an outer ring would lose its sides. */
-    .segment:focus-visible {
-        outline: 2px solid var(--primary-color);
-        outline-offset: -2px;
-    }
-
-    /* The name and the icon lie in one cell, so the names are measured whichever is shown. */
-    .segment-long,
-    .segment-short {
-        grid-area: 1 / 1;
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        min-width: 0;
-        max-width: 100%;
-    }
-
-    .segment-label {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .segment b {
-        flex: none;
-        font-weight: 600;
-        color: var(--primary-text-color);
-    }
-
-    .segment.on b {
-        color: inherit;
-    }
-
-    .segment b.warn {
-        color: var(--warning-color, #ffa600);
-    }
-
-    .segment-short {
-        visibility: hidden;
-        --mdc-icon-size: 16px;
-    }
-
-    .segment-short ha-icon {
-        display: flex;
-    }
-
-    .segments.iconic .segment-long {
-        visibility: hidden;
-    }
-
-    .segments.iconic .segment-short {
-        visibility: visible;
     }
 
     /* ---- The list ---- */
@@ -1622,7 +1875,7 @@ var cardStyles = i`
 
     ha-card.narrow .look-header,
     ha-card.narrow .look-sub,
-    ha-card.narrow .segments {
+    ha-card.narrow .look-segments {
         margin-inline-end: 2px;
     }
 
@@ -2187,10 +2440,6 @@ var cardStyles = i`
             color: var(--primary-text-color);
         }
 
-        .segment:not(.on):hover {
-            color: var(--primary-text-color);
-        }
-
         .links a:hover {
             text-decoration: underline;
         }
@@ -2275,7 +2524,7 @@ var BirdsNearbyCard = class extends i4 {
     new ScrollFade(
       this,
       () => this.renderRoot.querySelectorAll("ha-card > .list"),
-      () => this.config?.hide_scrollbar ? "fade" : "both"
+      () => this.config?.hide_scrollbar === true
     );
   }
   connectedCallback() {
@@ -2303,14 +2552,14 @@ var BirdsNearbyCard = class extends i4 {
   }
   setConfig(config) {
     const language = browserLanguage();
-    if (!config || typeof config.device !== "string" || !config.device) {
+    if (!config || config.device != null && typeof config.device !== "string") {
       throw new Error(translate(language, "common.invalid_configuration"));
     }
     const removed = removedOptions(config);
     if (removed.length > 0) {
       throw new Error(translate(language, "common.removed_options").replace("{options}", removed.join(", ")));
     }
-    const badTypes = config.layout != null && !LAYOUTS.includes(config.layout) || config.title != null && typeof config.title !== "string" || config.icon != null && typeof config.icon !== "string" || config.hide_scrollbar != null && typeof config.hide_scrollbar !== "boolean" || config.open_latest_month != null && typeof config.open_latest_month !== "boolean";
+    const badTypes = config.layout != null && !LAYOUTS.includes(config.layout) || config.title != null && typeof config.title !== "string" || config.icon != null && typeof config.icon !== "string" || config.icon_color != null && typeof config.icon_color !== "boolean" || config.hide_scrollbar != null && typeof config.hide_scrollbar !== "boolean" || config.open_latest_month != null && typeof config.open_latest_month !== "boolean";
     if (badTypes) {
       throw new Error(translate(language, "common.invalid_option"));
     }
@@ -2323,7 +2572,7 @@ var BirdsNearbyCard = class extends i4 {
     if (!validListRows(config)) {
       throw new Error(translate(language, "common.invalid_list_rows"));
     }
-    if (this.config && this.config.device !== config.device) {
+    if (this.config && this.config.device !== (config.device ?? "")) {
       this.open = void 0;
       this.drawn = /* @__PURE__ */ new Set();
       this.folds = /* @__PURE__ */ new Map();
@@ -2333,7 +2582,7 @@ var BirdsNearbyCard = class extends i4 {
       this.folds = /* @__PURE__ */ new Map();
       this.panelsDrawn = /* @__PURE__ */ new Set();
     }
-    this.config = { ...config };
+    this.config = { ...config, device: config.device ?? "" };
   }
   isLine() {
     return this.config?.layout === "line";
@@ -2346,15 +2595,15 @@ var BirdsNearbyCard = class extends i4 {
     return this.isLine() ? 1 : cardSize(this.sized());
   }
   /**
-   * A whole section by default. The full card is never narrower than three quarters of one, as on a phone's half a
+   * A whole section, and never wider. The full card is never narrower than three quarters of one, as on a phone's half a
    * section a species' name would have room for a syllable or two beside its picture. The line is one row.
    */
   getGridOptions() {
     if (this.isLine()) {
-      return { columns: 12, min_columns: 6, rows: 1, min_rows: 1, max_rows: 1 };
+      return { columns: 12, min_columns: 6, max_columns: 12, rows: 1, min_rows: 1, max_rows: 1 };
     }
     const rows = gridRows(this.config ?? {});
-    return { columns: 12, min_columns: 9, min_rows: LIST_MIN_ROWS, ...rows === void 0 ? {} : { rows } };
+    return { columns: 12, min_columns: 9, max_columns: 12, min_rows: LIST_MIN_ROWS, ...rows === void 0 ? {} : { rows } };
   }
   shouldUpdate(changed) {
     const previous = changed.get("hass");
@@ -2375,20 +2624,20 @@ var BirdsNearbyCard = class extends i4 {
     const sensors = areaSensors(this.hass, this.config.device);
     const found = Boolean(this.hass.devices?.[this.config.device]) && Object.keys(sensors).length > 0;
     if (this.isLine()) {
-      return this.line(this.hass, found ? sensors : void 0);
+      return found ? this.line(this.hass, sensors) : this.lineProblem(this.reason(true));
     }
     const held = heightStyle(this.config, this.layout) !== "";
     const classes = ["full", held ? "held" : "follows", this.narrow && "narrow", this.sliding && "look-sliding"].filter(Boolean).join(" ");
     const style = heightStyle(this.config, this.layout) || `--birds-list: ${listHeight(this.sized())}px`;
     if (!found) {
       return b2`<ha-card class=${classes} style=${style} lang=${this.textLanguage()}>
-                <div class="message">${this.text("common.no_area")}</div>
+                ${this.ownHeader()} ${this.reason(false)}
             </ha-card>`;
     }
     const tab = this.chosen(this.hass, sensors);
     return b2`<ha-card class=${classes} style=${style} lang=${this.textLanguage()} @transitionend=${this.slid}>
-            ${this.header()} ${this.segments(this.hass, sensors, tab)}
-            <div class="list look-scroll ${tab === "year_list" ? "" : "sightings"}" role="tabpanel">
+            ${this.header(this.hass, sensors)} ${this.choices(this.hass, sensors, tab)}
+            <div class="list look-scroll ${tab === "year_list" ? "" : "sightings"}">
                 <div class="body">${this.list(this.hass, tab, sensors)}</div>
             </div>
         </ha-card>`;
@@ -2407,7 +2656,30 @@ var BirdsNearbyCard = class extends i4 {
   chosen(hass, sensors) {
     return this.tab ?? ((countOf(hass, sensors.notable) ?? 0) > 0 ? "notable" : "recent");
   }
+  // ---- Problems ----
+  /** Why there is no area to show. */
+  reason(beside) {
+    return this.config?.device ? problem("missing", this.text("common.no_area"), { beside }) : problem("setup", this.text("common.choose_area"), { beside });
+  }
+  lineProblem(message2) {
+    return b2`<ha-card class="line look-line" lang=${this.textLanguage()}>${message2}</ha-card>`;
+  }
+  /** The header over a problem, with only the icon and the title that the configuration itself has. */
+  ownHeader() {
+    const title = this.config?.title?.trim();
+    const icon = this.config?.icon?.trim();
+    return title || icon ? b2`<div class="look-header">
+                  ${icon ? b2`<span class="look-disc"><ha-icon icon=${icon}></ha-icon></span>` : A}
+                  ${title ? b2`<div class="look-title" title=${title}>${title}</div>` : A}
+              </div>` : A;
+  }
   // ---- The header and the segments ----
+  /** The icon in its disc, in the warning colour while there are notable sightings. */
+  disc(hass, sensors) {
+    const icon = iconOf(this.config);
+    const warns = this.config.icon_color !== false && (countOf(hass, sensors.notable) ?? 0) > 0;
+    return icon ? b2`<span class="look-disc ${warns ? "warns" : ""}"><ha-icon icon=${icon}></ha-icon></span>` : A;
+  }
   /** The card's title, or none for a title of only spaces. */
   titleText() {
     return (this.config?.title ?? this.text("common.title")).trim();
@@ -2417,47 +2689,38 @@ var BirdsNearbyCard = class extends i4 {
    * it. Both are always laid out, the one not shown hidden, so the header's height never changes and the name beside the
    * title can be measured either way. With no title and no icon there is no header.
    */
-  header() {
+  header(hass, sensors) {
     const title = this.titleText();
-    const icon = this.config?.icon;
-    if (!title && !icon) {
+    const disc = this.disc(hass, sensors);
+    if (!title && disc === A) {
       return A;
     }
     const area = this.areaName();
     return b2`<div class="head">
             <div class="look-header">
-                ${icon ? b2`<span class="look-disc"><ha-icon icon=${icon}></ha-icon></span>` : A}
+                ${disc}
                 <div class="look-title" title=${title}>${title}</div>
                 <span class="area beside" title=${area}>${area}</span>
             </div>
             <div class="look-sub area under" title=${area}>${area}</div>
         </div>`;
   }
-  /**
-   * The segmented control that chooses the list, each segment its name and its count, or its icon and its count while
-   * any name doesn't fit whole. Both are laid out in one cell, so each can be measured whichever is shown.
-   */
-  segments(hass, sensors, chosen) {
-    return b2`<div class="segments" role="tablist">
-            ${SENSORS.map((key) => {
-      const count = countOf(hass, sensors[key]);
-      const shown = count === null ? "\u2013" : formatNumber(count, this.numberFormat());
-      const label = this.text(`tabs.${key}`);
-      const tone = key === "notable" && (count ?? 0) > 0 ? "warn" : "";
-      const on = key === chosen;
-      return b2`<button
-                    class="segment ${key} ${on ? "on" : ""}"
-                    role="tab"
-                    aria-selected=${on ? "true" : "false"}
-                    aria-label=${`${label} ${shown}`}
-                    title=${label}
-                    @click=${() => this.choose(key)}
-                >
-                    <span class="segment-long"><span class="segment-label">${label}</span><b class=${tone}>${shown}</b></span>
-                    <span class="segment-short"><ha-icon icon=${SENSOR_ICONS[key]}></ha-icon><b class=${tone}>${shown}</b></span>
-                </button>`;
-    })}
-        </div>`;
+  /** The segmented control that chooses the list, each list with its count. */
+  choices(hass, sensors, chosen) {
+    return segments(
+      SENSORS.map((key) => {
+        const count = countOf(hass, sensors[key]);
+        return {
+          value: key,
+          name: this.text(`tabs.${key}`),
+          icon: SENSOR_ICONS[key],
+          count: count === null ? "\u2013" : formatNumber(count, this.numberFormat()),
+          warns: key === "notable" && (count ?? 0) > 0
+        };
+      }),
+      chosen,
+      (key) => this.choose(key)
+    );
   }
   choose(key) {
     this.tab = key;
@@ -2468,32 +2731,32 @@ var BirdsNearbyCard = class extends i4 {
   // ---- The lists ----
   list(hass, tab, sensors) {
     if (!sensors[tab]) {
-      return this.message(this.text("common.not_found"));
+      return nothingToShow("mdi:help-circle-outline", this.text("common.not_found"));
     }
     if (tab === "year_list") {
       const species = listOf(hass, sensors.year_list, "species");
       if (!species) {
-        return this.message(this.text("common.unavailable"));
+        return nothingToShow("mdi:cloud-off-outline", this.text("common.unavailable"));
       }
-      return species.length ? this.yearList(species) : this.message(this.text("empty.year_list"));
+      return species.length ? this.yearList(species) : nothingToShow("mdi:bird", this.text("empty.year_list"));
     }
     const notable = listOf(hass, sensors.notable, "sightings");
     const sightings = tab === "notable" ? notable : listOf(hass, sensors.recent, "species");
     if (!sightings) {
-      return this.message(this.text("common.unavailable"));
+      return nothingToShow("mdi:cloud-off-outline", this.text("common.unavailable"));
     }
     if (!sightings.length) {
       if (tab === "notable") {
-        return this.message(this.text("empty.notable"));
+        return nothingToShow("mdi:star-outline", this.text("empty.notable"));
       }
       const days = Number(hass.states[sensors.recent ?? ""]?.attributes.days ?? 7);
-      return this.message(this.text(days === 1 ? "empty.recent_one" : "empty.recent_other").replace("{days}", String(days)));
+      return nothingToShow(
+        "mdi:bird",
+        this.text(days === 1 ? "empty.recent_one" : "empty.recent_other").replace("{days}", String(days))
+      );
     }
     const notableSpecies = new Set((notable ?? []).map((sighting) => sighting.species_code));
     return b2`${sightings.map((sighting) => this.sighting(tab, sighting, tab === "recent" && notableSpecies.has(sighting.species_code)))}`;
-  }
-  message(text) {
-    return b2`<div class="message">${text}</div>`;
   }
   toggle(key) {
     const opening = this.open !== key;
@@ -2652,25 +2915,20 @@ var BirdsNearbyCard = class extends i4 {
    * are notable sightings. The date and the picture open a popup with all there is to know of the bird.
    */
   line(hass, sensors) {
-    const icon = this.config?.icon || "mdi:bird";
-    const notableCount = sensors ? countOf(hass, sensors.notable) ?? 0 : 0;
-    const disc = b2`<span class="look-disc" style=${notableCount > 0 ? "--look-state: var(--warning-color, #ffa600)" : ""}
-            ><ha-icon icon=${icon}></ha-icon
-        ></span>`;
     const card = (main, rest2 = A, tone = "", place = "") => b2`<ha-card class="line" lang=${this.textLanguage()}>
                 <div class="look-line look-line-inset look-fit-${this.lineFit.rest} ${place ? "placed" : ""}">
-                    ${disc}<span class="line-texts"
+                    ${this.disc(hass, sensors)}<span class="line-texts"
                         ><span class="look-line-main ${tone}" title=${main}>${main}</span>${place ? b2`<span class="line-place" title=${place}>${place}</span>` : A}</span
                     >${rest2}
                 </div>
             </ha-card>`;
-    if (!sensors) {
-      return card(this.text("common.no_area"), A, "quiet");
+    if (!sensors.notable && !sensors.year_list) {
+      return this.lineProblem(problem("missing", this.text("common.not_found"), { beside: true }));
     }
     const notable = listOf(hass, sensors.notable, "sightings");
     const year = listOf(hass, sensors.year_list, "species");
     if (!notable && !year) {
-      return card(this.text("common.unavailable"), A, "quiet");
+      return this.lineProblem(problem("unavailable", this.text("common.unavailable"), { beside: true }));
     }
     const newest = newestOf(notable, year);
     if (!newest) {
@@ -2812,10 +3070,7 @@ var BirdsNearbyCard = class extends i4 {
     if (head && beside) {
       head.classList.toggle("area-under", cut(beside));
     }
-    const segments = root.querySelector(".segments");
-    if (segments) {
-      segments.classList.toggle("iconic", [...segments.querySelectorAll(".segment-label")].some(cut));
-    }
+    fitSegments(root);
     this.fitRows();
     const line = root.querySelector(".look-line");
     if (line) {
@@ -2860,14 +3115,13 @@ var BirdsNearbyCard = class extends i4 {
       list?.style.removeProperty("max-height");
       return;
     }
+    if (!list) {
+      card.style.minHeight = `${rowsHeight(LIST_MIN_ROWS)}px`;
+      return;
+    }
     const box = card.getBoundingClientRect();
     const style = getComputedStyle(card);
     const foot = px(style.paddingBottom) + px(style.borderBottomWidth);
-    if (!list) {
-      const end = card.lastElementChild?.getBoundingClientRect().bottom ?? box.top;
-      card.style.minHeight = `${wholeRows(end - box.top + foot - SLACK_PX2)}px`;
-      return;
-    }
     const listBox = list.getBoundingClientRect();
     const tall = (list.scrollHeight > list.clientHeight ? list.scrollHeight : listBox.height) + slideLeft(list);
     const fill = filledHeights(listBox.top - box.top + foot, tall, listHeight(this.sized()));
@@ -2898,7 +3152,7 @@ var BirdsNearbyCard = class extends i4 {
     return LANGUAGE_CODES.includes(code) ? code : "en";
   }
   static get styles() {
-    return [lookHeader, lookScroll, lookLine, fadeStyles, cardStyles];
+    return [lookHeader, lookSegments, lookScroll, lookLine, lookMessage, fadeStyles, cardStyles];
   }
 };
 __decorateClass([

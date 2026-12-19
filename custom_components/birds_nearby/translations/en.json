@@ -42,6 +42,9 @@
       "already_configured": "This area has already been added.",
       "reauth_successful": "The new API key was saved.",
       "reconfigure_successful": "The area was changed."
+    },
+    "create_entry": {
+      "default": "The Birds Nearby card's resource has now been added. Refresh your browser to make the card usable and visible in the card picker."
     }
   },
   "options": {

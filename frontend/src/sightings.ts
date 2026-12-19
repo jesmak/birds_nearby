@@ -4,6 +4,16 @@ import type { SensorKey } from "./const";
 import type { HomeAssistant } from "./hass";
 import type { Sighting, YearSpecies } from "./types";
 
+/** A formatter is slow to make and a long list needs hundreds of texts from a few of them, so each kind is made once. */
+const made = new Map<string, Intl.NumberFormat | Intl.DateTimeFormat>();
+
+function dateFormat(language: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+    const key = `${language}|${Object.entries(options).join("|")}`;
+    const format = (made.get(key) as Intl.DateTimeFormat | undefined) ?? new Intl.DateTimeFormat(language, options);
+    made.set(key, format);
+    return format;
+}
+
 /** The areas there are, for the card's first configuration. */
 export function areaDevices(hass: HomeAssistant): string[] {
     const devices = Object.values(hass.entities ?? {})
@@ -71,7 +81,7 @@ export function yearMonths(dated: YearSpecies[]): YearMonth[] {
 /** A month's name in the viewer's language, "joulukuu" for "2026-12". */
 export function monthName(key: string, language: string): string {
     const [year, month] = key.split("-").map(Number);
-    return new Intl.DateTimeFormat(language, { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(year, month - 1, 1)));
+    return dateFormat(language, { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(year, month - 1, 1)));
 }
 
 /** What the card's line shows: the newest notable sighting, else the species most lately first seen this year. */
@@ -117,10 +127,15 @@ function numberLocale(format: NumberFormat): string | string[] | undefined {
 }
 
 export function formatNumber(value: number, format: NumberFormat, fractions = 0): string {
-    return new Intl.NumberFormat(numberLocale(format), {
-        maximumFractionDigits: fractions,
-        ...(format.number_format === "none" ? { useGrouping: false } : {}),
-    }).format(value);
+    const key = `${format.language}|${format.number_format}|${fractions}`;
+    const known =
+        (made.get(key) as Intl.NumberFormat | undefined) ??
+        new Intl.NumberFormat(numberLocale(format), {
+            maximumFractionDigits: fractions,
+            ...(format.number_format === "none" ? { useGrouping: false } : {}),
+        });
+    made.set(key, known);
+    return known.format(value);
 }
 
 /** Where it was: a hotspot's name, then the distance and direction from the area's centre. A personal location shows only the latter. */
@@ -137,7 +152,7 @@ export function formatDay(value: string, language: string, today: string): strin
     const [year, month, day] = value.slice(0, 10).split("-").map(Number);
     const date = new Date(Date.UTC(year, month - 1, day));
     const sameYear = value.slice(0, 4) === today.slice(0, 4);
-    return new Intl.DateTimeFormat(language, {
+    return dateFormat(language, {
         day: "numeric",
         month: "numeric",
         ...(sameYear ? {} : { year: "numeric" }),
@@ -152,7 +167,7 @@ export function formatClock(value: string, language: string): string | null {
         return null;
     }
     const [hours, minutes] = time.split(":").map(Number);
-    return new Intl.DateTimeFormat(language, { hour: "numeric", minute: "2-digit", timeZone: "UTC" }).format(
+    return dateFormat(language, { hour: "numeric", minute: "2-digit", timeZone: "UTC" }).format(
         new Date(Date.UTC(2000, 0, 1, hours, minutes)),
     );
 }
