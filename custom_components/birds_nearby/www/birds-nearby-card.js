@@ -1868,15 +1868,9 @@ var cardStyles = i`
         max-height: var(--birds-list);
     }
 
-    /* At 12 px of padding the bar would meet a lit row's end, so everything ends 2 px earlier, as on departures-card. */
+    /* The scrollbar is 1 px out of the padding's middle, so it stays off a row's lit area. */
     ha-card.narrow .list {
-        padding-inline-end: 6px;
-    }
-
-    ha-card.narrow .look-header,
-    ha-card.narrow .look-sub,
-    ha-card.narrow .look-segments {
-        margin-inline-end: 2px;
+        --look-before-bar: 5px;
     }
 
     /* The bar starts and ends where the pictures do, 8 px inside the first and last sightings. The year list's first
