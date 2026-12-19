@@ -22,9 +22,34 @@ export function areaDevices(hass: HomeAssistant): string[] {
     return [...new Set(devices)];
 }
 
-/** The area's sensors by what they are. A sensor the area doesn't have is left out. */
-export function areaSensors(hass: HomeAssistant, device: string): Partial<Record<SensorKey, string>> {
-    const found: Partial<Record<SensorKey, string>> = {};
+type AreaSensors = Partial<Record<SensorKey, string>>;
+
+const sensorsByRegistry = new WeakMap<object, Map<string, AreaSensors>>();
+
+/**
+ * The area's sensors by what they are. A sensor the area doesn't have is left out. They are looked up again only when the
+ * entity registry changes, not at every state change.
+ */
+export function areaSensors(hass: HomeAssistant, device: string): AreaSensors {
+    const registry = hass.entities;
+    if (!registry) {
+        return {};
+    }
+    let byDevice = sensorsByRegistry.get(registry);
+    if (!byDevice) {
+        byDevice = new Map();
+        sensorsByRegistry.set(registry, byDevice);
+    }
+    let found = byDevice.get(device);
+    if (!found) {
+        found = findSensors(hass, device);
+        byDevice.set(device, found);
+    }
+    return found;
+}
+
+function findSensors(hass: HomeAssistant, device: string): AreaSensors {
+    const found: AreaSensors = {};
     for (const entry of Object.values(hass.entities ?? {})) {
         const key = entry?.translation_key as SensorKey | undefined;
         if (entry && entry.device_id === device && entry.platform === PLATFORM && key && SENSORS.includes(key)) {

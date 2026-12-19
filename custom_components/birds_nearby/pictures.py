@@ -82,6 +82,10 @@ class WikimediaError(Exception):
     """Wikimedia couldn't be reached, or answered with something unexpected."""
 
 
+class WikimediaUnavailable(WikimediaError):
+    """Wikimedia couldn't be reached, or refused to answer: asking about another species now would fail the same way."""
+
+
 async def find_species(session: aiohttp.ClientSession, species: str, scientific: str) -> SpeciesInfo:
     """What Wikimedia knows of the species. Nothing at all when Wikidata has no item with an article for it."""
     try:
@@ -195,11 +199,13 @@ async def _get(session: aiohttp.ClientSession, url: str, params: dict[str, Any])
             timeout=TIMEOUT,
         ) as response:
             if response.status != 200:
-                raise WikimediaError(f"{url} answered with status {response.status}")
+                raise WikimediaUnavailable(f"{url} answered with status {response.status}")
             payload = await response.json()
-    except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+    except (aiohttp.ClientError, TimeoutError) as err:
         # A timeout's message is empty, so the type is the cause.
-        raise WikimediaError(f"{url} couldn't be read: {str(err) or type(err).__name__}") from err
+        raise WikimediaUnavailable(f"{url} couldn't be read: {str(err) or type(err).__name__}") from err
+    except ValueError as err:
+        raise WikimediaError(f"{url} couldn't be read: {err}") from err
     if not isinstance(payload, dict):
         raise WikimediaError(f"{url} sent something unexpected")
     return payload

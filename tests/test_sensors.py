@@ -14,7 +14,7 @@ from pytest_homeassistant.common import async_capture_events, async_fire_time_ch
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.birds_nearby.const import CONF_RADIUS_KM, EBIRD_URL, EVENT_FIRST_IN_REGION, EVENT_FIRST_OF_YEAR, EVENT_NOTABLE
-from custom_components.birds_nearby.pictures import Picture, SpeciesInfo
+from custom_components.birds_nearby.pictures import Picture, SpeciesInfo, WikimediaError, WikimediaUnavailable
 from custom_components.birds_nearby.sightings import Memory
 
 from .conftest import RECENT, REGION, REGION_SPECIES, answer, birds_entry, observation
@@ -446,6 +446,23 @@ async def test_the_year_list_has_the_pictures_of_species_no_longer_sighted(
     old = next(item for item in species if item["species_code"] == "oldcod1")
     assert old["picture"] == "https://upload.wikimedia.org/oldcod1.jpg"
     assert old["picture_credit"].endswith("CC BY 4.0")
+
+
+@pytest.mark.parametrize(("error", "asked"), [(WikimediaUnavailable, ["sp1"]), (WikimediaError, ["sp1", "sp2", "sp3"])])
+async def test_wikimedia_out_of_reach_leaves_the_rest_for_the_next_update(
+    hass: HomeAssistant, ebird: AiohttpClientMocker, monkeypatch: pytest.MonkeyPatch, error: type[WikimediaError], asked: list[str]
+) -> None:
+    """Rather than asking about every species in turn, each failing the same way. An odd answer about one is only its own."""
+    looked_up = []
+
+    async def failing(session, species, scientific):
+        looked_up.append(species)
+        raise error("no answer")
+
+    coordinator = (await set_up(hass)).runtime_data
+    monkeypatch.setattr("custom_components.birds_nearby.coordinator.find_species", failing)
+    await coordinator._fetch_species({"sp1": "Avis prima", "sp2": "Avis secunda", "sp3": "Avis tertia"})
+    assert looked_up == asked
 
 
 async def test_the_taxonomy_is_asked_every_other_day_at_most(

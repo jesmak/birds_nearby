@@ -37,7 +37,7 @@ from .const import (
 )
 from .exceptions import EbirdAuthError, EbirdError
 from .feed import CENTRE_KM, direction, distance_and_bearing
-from .pictures import SpeciesInfo, WikimediaError, find_species
+from .pictures import SpeciesInfo, WikimediaError, WikimediaUnavailable, find_species
 from .sightings import BACK, FIRST_IN_REGION, FIRST_OF_YEAR, NOTABLE, Event, Memory, Observation, newest_first, remember
 
 _LOGGER = logging.getLogger(__name__)
@@ -298,7 +298,8 @@ class BirdsCoordinator(DataUpdateCoordinator[Sightings]):
         self.async_update_listeners()
 
     async def _fetch_species(self, wanted: dict[str, str]) -> None:
-        """A species that fails is looked up again with the next update's sightings."""
+        """A species that fails is looked up again with the next update's sightings, and so are the rest when Wikimedia
+        can't be reached."""
         session = async_get_clientsession(self.hass)
         for species, scientific in wanted.items():
             if species in self.species:
@@ -310,6 +311,8 @@ class BirdsCoordinator(DataUpdateCoordinator[Sightings]):
                     _LOGGER.warning("Couldn't look up species on Wikimedia, their pictures and IUCN statuses are missing: %s", err)
                     self._wikimedia_failing = True
                 _LOGGER.debug("Nothing on %s from Wikimedia this time: %s", species, err)
+                if isinstance(err, WikimediaUnavailable):
+                    return
             else:
                 if self._wikimedia_failing:
                     _LOGGER.info("Wikimedia lookups work again")

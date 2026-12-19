@@ -1643,7 +1643,25 @@ function areaDevices(hass) {
   const devices = Object.values(hass.entities ?? {}).filter((entry) => entry?.platform === PLATFORM && entry.translation_key === "notable" && entry.device_id).map((entry) => entry?.device_id);
   return [...new Set(devices)];
 }
+var sensorsByRegistry = /* @__PURE__ */ new WeakMap();
 function areaSensors(hass, device) {
+  const registry = hass.entities;
+  if (!registry) {
+    return {};
+  }
+  let byDevice = sensorsByRegistry.get(registry);
+  if (!byDevice) {
+    byDevice = /* @__PURE__ */ new Map();
+    sensorsByRegistry.set(registry, byDevice);
+  }
+  let found = byDevice.get(device);
+  if (!found) {
+    found = findSensors(hass, device);
+    byDevice.set(device, found);
+  }
+  return found;
+}
+function findSensors(hass, device) {
   const found = {};
   for (const entry of Object.values(hass.entities ?? {})) {
     const key = entry?.translation_key;

@@ -26,6 +26,15 @@ describe("an area's sensors", () => {
         });
     });
 
+    it("are looked up again when the registry changes, as a sensor may have been added", () => {
+        const before = hass();
+        const rest = { ...before.entities };
+        delete rest[SENSOR_IDS.year_list];
+        const without = { ...before, entities: rest };
+        expect(areaSensors(without, AREA)).not.toHaveProperty("year_list");
+        expect(areaSensors(before, AREA)).toHaveProperty("year_list", SENSOR_IDS.year_list);
+    });
+
     it("are offered only from the integration's devices", () => {
         expect(areaDevices(hass())).toEqual([AREA]);
     });
