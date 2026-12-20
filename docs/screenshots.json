@@ -1036,7 +1036,7 @@
     },
     "devices": {
         "birds": {
-            "name": "Birds Nearby",
+            "name": "Reed Bay area",
             "name_by_user": null
         }
     },
@@ -1093,18 +1093,11 @@
                 "type": "custom:birds-nearby-card",
                 "device": "birds"
             },
-            "states": {
-                "sensor.birds_nearby_notable": {
-                    "state": "0",
-                    "attributes": {
-                        "friendly_name": "Birds Nearby Notable",
-                        "unit_of_measurement": "species",
-                        "state_class": "measurement",
-                        "attribution": "Data provided by eBird.org (https://ebird.org)",
-                        "sightings": []
-                    }
+            "clicks": [
+                {
+                    "selector": ".look-segment:nth-child(2)"
                 }
-            }
+            ]
         },
         {
             "name": "card-year",
@@ -1115,7 +1108,7 @@
             },
             "clicks": [
                 {
-                    "selector": ".segment.year_list"
+                    "selector": ".look-segment:nth-child(3)"
                 }
             ]
         }
